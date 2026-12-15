@@ -1,0 +1,175 @@
+from django.db import models
+from django.utils import timezone
+from django.conf import settings
+
+# ----------- Recipe Models -----------
+class Unit(models.TextChoices):
+    GRAM = 'g', 'gram'
+    ML = 'ml', 'millilitre'
+    PIECE = 'pc', 'peice'
+    TSP = 'tsp', 'teaspoon'
+    TBSP = 'tbsp', 'tablespoon'
+    CUP  = 'cup', 'cup'
+
+class Meal(models.TextChoices):
+    BREAKFAST = 'breakfast', 'breakfast'
+    LUNCH = 'lunch', 'lunch'
+    DINNER = 'dinner', 'dinner'
+    SNACK = 'snack', 'snack'
+    DESSERT = 'dessert', 'dessert'
+
+class Ingredient(models.Model):
+    name = models.CharField(max_length=120, unique=True)
+    description = models.TextField(blank=True)
+    category = models.CharField(max_length=60, blank=True) # e.g. meat, dairy, etc...
+    base_unit = models.CharField(max_length=4, choices=Unit.choices, default=Unit.GRAM)
+
+    class Meta:
+        ordering = ['name']
+
+    def __str__(self):
+        return self.name
+
+
+class DietTag(models.Model):
+    name = models.CharField(max_length=120, unique=True)
+    description = models.TextField(blank=True)
+
+    def __str__(self):
+        return self.name
+
+class Tool(models.Model):
+    name = models.CharField(max_length=120, unique=True)
+
+    def __str__(self):
+        return self.name
+
+class Recipe(models.Model):
+    class Source(models.TextChoices):
+        SPOONACULAR = 'spoonacular', 'Spoonacular'
+        CUSTOM = 'custom', 'Custom'
+
+    title = models.CharField(max_length=200)
+    source = models.CharField(choices=Source.choices, default=Source.CUSTOM)
+    external_id = models.CharField(max_length=50, null=True, blank=True) #spoonacular id
+    image_url = models.URLField(blank= True)
+    meal_type = models.CharField(choices=Meal.choices, default=Meal.LUNCH)
+    servings = models.PositiveSmallIntegerField(default=1)
+    prep_time_min = models.PositiveSmallIntegerField(default=0)
+    calories_per_serving = models.PositiveIntegerField(null=True, blank=True)
+    nutrition = models.JSONField(default=dict, blank=True) #protein, carbs, etc...
+    Ingredients = models.ManyToManyField(Ingredient, through='RecipeIngredient', related_name='recipes')
+    diet_tags = models.ManyToManyField(DietTag, blank=True, related_name='recipes')
+    required_tools = models.ManyToManyField(Tool, blank=True, related_name='recipes')
+
+    class Meta:
+        ordering = ['title']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['source', 'external_id'],
+                name='unique_recipe_source_external_id'
+            )
+        ]
+
+    def __str__(self):
+        return self.title
+
+class RecipeIngredient(models.Model):
+    recipe = models.ForeignKey(Recipe, on_delete=models.CASCADE, related_name="recipe_ingredients")
+    ingredient = models.ForeignKey(Ingredient, on_delete=models.PROTECT, related_name='recipe_ingredients')
+    quantity = models.DecimalField(max_digits=10, decimal_places=2)
+    unit = models.CharField(max_length=4, choices=Unit.choices, default=Unit.GRAM)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['recipe', 'ingredient'],
+                name='unique_recipe_ingredient'
+                )
+        ]
+
+    def __str__(self):
+        return f'{self.quantity} {self.unit} {self.ingredient}'
+
+class RecipeStep(models.Model):
+    recipe = models.ForeignKey(Recipe, on_delete=models.CASCADE, related_name='steps')
+    order = models.PositiveSmallIntegerField()
+    text = models.TextField()
+
+    class Meta:
+        ordering = ['recipe', 'order']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['recipe', 'order'],
+                name='unique_step_order'
+                )
+        ]
+
+    def __str__(self):
+        return f'{self.recipe} - step {self.order}'
+
+# ----------- Products Models -----------
+class SuperMarket(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+    country = models.CharField(max_length=3, default='BH')
+    website = models.URLField(blank=True)
+
+    def __str__(self):
+        return self.name
+
+class StoreProduct(models.Model):
+    supermarket = models.ForeignKey('SuperMarket', on_delete=models.CASCADE, related_name='store_products')
+    ingredient = models.ForeignKey(Ingredient, on_delete=models.CASCADE, related_name="store_products", null=True)
+    product_name = models.CharField(max_length=255)
+    pack_size = models.DecimalField(max_digits=10, decimal_places=2)
+    pack_unit = models.CharField(max_length=4, choices=Unit.choices, default=Unit.GRAM)
+    url = models.URLField(blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['supermarket', 'product_name', 'pack_size', 'pack_unit'],
+                name='unique_store_product',
+            )
+        ]
+
+
+    def latest_price(self):
+        return self.prices.first()
+
+    def __str__(self):
+        return f'{self.product_name} ({self.supermarket})'
+
+class Price(models.Model):
+    store_product = models.ForeignKey(StoreProduct, on_delete=models.CASCADE, related_name='prices')
+    prices_bd = models.DecimalField(max_digits=8, decimal_places=3)
+    scraped_at = models.DateTimeField(default=timezone.now, db_index=True)
+    class Meta:
+        ordering = ['-scraped_at']
+
+    def __str__(self):
+        return f'{self.store_product}: {self.prices_bd} BD'
+
+# ----------- Users -----------
+class UserPreference(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='prefrence')
+    preferred_supermarket = models.ForeignKey('SuperMarket', on_delete=models.SET_NULL, null=True, blank=True)
+    budget_bd = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
+    servings = models.PositiveSmallIntegerField(default=1)
+    avalibale_tools = models.ManyToManyField(Tool, blank=True)
+    dietary_restrictions = models.ManyToManyField(DietTag, blank=True)
+    excluded_ingredients = models.ManyToManyField(Ingredient, blank=True, related_name="excluded_by")
+
+    def __str__(self):
+        return f'Preferences of {self.user}'
+
+class StockItem(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="stock_items")
+    ingredient = models.ForeignKey(Ingredient, on_delete=models.CASCADE)
+    packs = models.DecimalField(max_digits=6, decimal_places=2, default=1)  # 1 bag; 0.5 = half left
+    pack_size = models.DecimalField(max_digits=10, decimal_places=2)        # e.g. 1000
+    pack_unit = models.CharField(max_length=4, choices=Unit.choices, default=Unit.GRAM)
+    
+
+    def __str__(self):
+        return f"{self.user}: {self.packs} x {self.pack_size}{self.pack_unit} {self.ingredient}"
