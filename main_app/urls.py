@@ -6,4 +6,5 @@ urlpatterns = [
     path('', views.home, name='home'),
     path('signup/', views.signup),
     path('dashboard/', views.dashboard),
+    path('stock/', views.stock, name='stock'),
 ]

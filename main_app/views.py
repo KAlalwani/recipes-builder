@@ -27,3 +27,7 @@ def signup(request):
 @login_required
 def dashboard(request):
     return render(request, 'dashboard.html')
+
+@login_required
+def stock(request):
+    return render(request, 'stock.html')
