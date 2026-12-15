@@ -1,4 +1,204 @@
 {% extends 'base.html' %}
+{% load static %}
+
+{% block head %}
+<style>
+    #plan-form { display: grid; gap: 0.75rem; max-width: 32rem; }
+    #plan-form label { display: grid; gap: 0.25rem; }
+    #diet-options label, #tool-options label { display: inline-flex; gap: 0.35rem; align-items: center; margin-right: 1rem; }
+    #status.error { color: #b00020; }
+    #plan-result table { border-collapse: collapse; margin: 0.5rem 0; }
+    #plan-result th, #plan-result td { border: 1px solid #ccc; padding: 0.35rem 0.6rem; text-align: left; }
+    #plan-result .total { font-weight: bold; }
+</style>
+{% endblock head %}
+
 {% block content %}
     <h1>Welcome {{ user.username }}!</h1>
+
+    <section>
+        <h2>Plan my meals</h2>
+        <form id="plan-form">
+            <label>Supermarket
+                <select name="supermarket" required></select>
+            </label>
+            <label>Servings per meal
+                <input type="number" name="servings" min="1" value="2" required>
+            </label>
+            <label>Number of meals
+                <input type="number" name="meals_count" min="1" max="14" value="3" required>
+            </label>
+            <label>Budget in BD (optional)
+                <input type="number" name="budget" min="0" step="0.001">
+            </label>
+            <fieldset>
+                <legend>Dietary restrictions</legend>
+                <div id="diet-options"></div>
+            </fieldset>
+            <fieldset>
+                <legend>Kitchen tools I have (leave empty for no limit)</legend>
+                <div id="tool-options"></div>
+            </fieldset>
+            <div>
+                <button type="submit" id="plan-button">Generate plan</button>
+                <button type="button" id="save-prefs">Save as my preferences</button>
+            </div>
+        </form>
+        <p id="status" role="status"></p>
+    </section>
+
+    <section id="plan-result"></section>
+
+    <script type="module">
+        import {
+            getSupermarkets, getDietTags, getTools,
+            getMyPreferences, saveMyPreferences, generatePlan,
+        } from "{% static 'main_app/js/api.js' %}";
+
+        const form = document.getElementById("plan-form");
+        const statusEl = document.getElementById("status");
+        const resultEl = document.getElementById("plan-result");
+
+        // Build DOM with textContent (never innerHTML), so recipe names can't inject HTML.
+        const el = (tag, text, props = {}) => {
+            const node = document.createElement(tag);
+            if (text !== undefined) node.textContent = text;
+            return Object.assign(node, props);
+        };
+
+        function showStatus(message, isError = false) {
+            statusEl.textContent = message;
+            statusEl.className = isError ? "error" : "";
+        }
+
+        function fillCheckboxes(container, name, items) {
+            container.replaceChildren();
+            for (const item of items) {
+                const input = el("input", undefined, { type: "checkbox", name, value: item.id });
+                const label = el("label");
+                label.append(input, " " + item.name);
+                container.append(label);
+            }
+        }
+
+        const checkedIds = (name) =>
+            [...form.querySelectorAll(`input[name="${name}"]:checked`)].map((i) => Number(i.value));
+
+        function setChecked(name, ids = []) {
+            form.querySelectorAll(`input[name="${name}"]`).forEach((i) => {
+                i.checked = ids.includes(Number(i.value));
+            });
+        }
+
+        function readForm() {
+            const f = form.elements;
+            const tools = checkedIds("tool");
+            return {
+                supermarket: Number(f.supermarket.value),
+                servings: Number(f.servings.value),
+                meals_count: Number(f.meals_count.value),
+                budget_bd: f.budget.value === "" ? null : f.budget.value,
+                diet_tag_ids: checkedIds("diet"),
+                tool_ids: tools.length ? tools : null, // null = no tool filtering
+            };
+        }
+
+        function renderPlan(plan) {
+            resultEl.replaceChildren();
+
+            resultEl.append(el("h2", "Your meals"));
+            if (plan.recipes.length === 0) {
+                resultEl.append(el("p", "No recipes fit these filters and budget."));
+            } else {
+                const list = el("ul");
+                for (const r of plan.recipes) {
+                    const kcal = r.calories_per_serving ? `, ~${r.calories_per_serving} kcal per serving` : "";
+                    list.append(el("li", `${r.title} (${r.meal_type}${kcal})`));
+                }
+                resultEl.append(list);
+            }
+
+            if (plan.grocery_list.length > 0) {
+                resultEl.append(el("h2", "Grocery list"));
+                const table = el("table");
+                const head = el("tr");
+                for (const h of ["Ingredient", "Product", "Packs to buy", "Cost (BD)"]) head.append(el("th", h));
+                table.append(head);
+                for (const line of plan.grocery_list) {
+                    const row = el("tr");
+                    row.append(
+                        el("td", line.ingredient),
+                        el("td", line.product),
+                        el("td", line.packs === 0 ? "In stock" : String(line.packs)),
+                        el("td", Number(line.cost_bd).toFixed(3)),
+                    );
+                    table.append(row);
+                }
+                resultEl.append(table);
+
+                let total = `Total: BD ${Number(plan.total_cost_bd).toFixed(3)}`;
+                if (plan.budget_bd !== null) total += ` (budget: BD ${Number(plan.budget_bd).toFixed(3)})`;
+                resultEl.append(el("p", total, { className: "total" }));
+            }
+
+            if (plan.unpriced.length > 0) {
+                resultEl.append(el("p", `No price available for: ${plan.unpriced.join(", ")}`));
+            }
+            for (const note of plan.notes) resultEl.append(el("p", note));
+        }
+
+        async function init() {
+            try {
+                const [supermarkets, tags, tools, prefs] = await Promise.all([
+                    getSupermarkets(), getDietTags(), getTools(), getMyPreferences(),
+                ]);
+                const select = form.elements.supermarket;
+                for (const s of supermarkets) select.append(el("option", s.name, { value: s.id }));
+                fillCheckboxes(document.getElementById("diet-options"), "diet", tags);
+                fillCheckboxes(document.getElementById("tool-options"), "tool", tools);
+
+                // Prefill from the user's saved preferences
+                if (prefs.preferred_supermarket) select.value = prefs.preferred_supermarket;
+                if (prefs.servings) form.elements.servings.value = prefs.servings;
+                if (prefs.budget_bd) form.elements.budget.value = prefs.budget_bd;
+                setChecked("diet", prefs.dietary_restrictions);
+                setChecked("tool", prefs.avalibale_tools);
+            } catch (error) {
+                showStatus(error.message, true);
+            }
+        }
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const button = document.getElementById("plan-button");
+            button.disabled = true;
+            showStatus("Planning...");
+            try {
+                renderPlan(await generatePlan(readForm()));
+                showStatus("");
+            } catch (error) {
+                showStatus(error.message, true);
+            } finally {
+                button.disabled = false;
+            }
+        });
+
+        document.getElementById("save-prefs").addEventListener("click", async () => {
+            const data = readForm();
+            try {
+                await saveMyPreferences({
+                    preferred_supermarket: data.supermarket,
+                    budget_bd: data.budget_bd,
+                    servings: data.servings,
+                    dietary_restrictions: data.diet_tag_ids,
+                    avalibale_tools: data.tool_ids ?? [],
+                });
+                showStatus("Preferences saved.");
+            } catch (error) {
+                showStatus(error.message, true);
+            }
+        });
+
+        init();
+    </script>
 {% endblock %}
