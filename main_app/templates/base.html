@@ -11,6 +11,7 @@
     <body>
         <nav>
             <a href="/">Homepage</a>
+            <a href="/recipes/">Recipes</a>
             {% if user.is_authenticated%}
                 <a href="/dashboard">Dashboard</a>
                 <a href="/stock">Stock</a>
@@ -22,6 +23,7 @@
             {% else %}
                 <a href="/auth/login">Login</a>
                 <a href="/signup">Signup</a>
+                
             {% endif %}
         </nav>
         <main>

@@ -1,7 +1,8 @@
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect, render, get_object_or_404
+from .models import Recipe
 
 
 def home(request):
@@ -23,6 +24,12 @@ def signup(request):
 
     return render(request, 'registration/signup.html', {'form': form})
 
+def recipes(request):
+    return render(request, 'recipes.html')
+
+def recipe_detail(request, recipe_id):
+    get_object_or_404(Recipe, pk=recipe_id)
+    return render(request, 'recipe_detail.html', {'recipe_id': recipe_id})
 
 @login_required
 def dashboard(request):

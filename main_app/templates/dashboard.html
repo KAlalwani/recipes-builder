@@ -113,7 +113,7 @@
                 const list = el("ul");
                 for (const r of plan.recipes) {
                     const kcal = r.calories_per_serving ? `, ~${r.calories_per_serving} kcal per serving` : "";
-                    list.append(el("li", `${r.title} (${r.meal_type}${kcal})`));
+                    list.append(el("a", r.title, { href: `/recipes/${r.id}/` }), ` (${r.meal_type}${kcal})`);
                 }
                 resultEl.append(list);
             }
