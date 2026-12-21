@@ -56,6 +56,14 @@ export const updateStockItem = (id, item) => request(`/stock/${id}/`, { method: 
 export const deleteStockItem = (id) => request(`/stock/${id}/`, { method: "DELETE" });
 
 // ----- Planner -----
-// Either { supermarket: 1, servings: 2, meals_count: 3, budget_bd: 8, diet_tag_ids: [1] }
-// or { use_preferences: true, meals_count: 3 } when logged in.
+// Either { supermarket: 1, servings: 2, days: 3, meal_types: ["breakfast", "lunch"], budget_bd: 8, diet_tag_ids: [1] }
+// or { use_preferences: true, days: 3 } when logged in.
 export const generatePlan = (options) => request("/plan/", { method: "POST", body: options });
+
+// ----- Saved plans (login required) -----
+export const getSavedPlans = () => request("/plans/");
+export const getSavedPlan = (id) => request(`/plans/${id}/`);
+// data: { name, supermarket, servings, days, meal_types, plan }  (plan = the object from generatePlan)
+export const savePlan = (data) => request("/plans/", { method: "POST", body: data });
+export const renameSavedPlan = (id, name) => request(`/plans/${id}/`, { method: "PATCH", body: { name } });
+export const deleteSavedPlan = (id) => request(`/plans/${id}/`, { method: "DELETE" });

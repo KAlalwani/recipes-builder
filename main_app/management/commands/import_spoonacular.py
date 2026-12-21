@@ -1,6 +1,6 @@
 import os
 from decimal import Decimal
-
+from main_app.categories import normalize_category
 import requests
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -145,7 +145,7 @@ class Command(BaseCommand):
             if ingredient is None:
                 ingredient = Ingredient.objects.create(
                     name=name.capitalize(),
-                    category=(ing.get("aisle") or "")[:60],
+                    category=normalize_category(ing.get("aisle"), name),
                     base_unit=unit if unit in ("g", "ml", "pc") else "g",
                 )
             ri, created = RecipeIngredient.objects.get_or_create(

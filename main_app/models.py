@@ -173,3 +173,17 @@ class StockItem(models.Model):
 
     def __str__(self):
         return f"{self.user}: {self.packs} x {self.pack_size}{self.pack_unit} {self.ingredient}"
+
+class SavedPlan(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="saved_plans")
+    name = models.CharField(max_length=120, blank=True)
+    supermarket = models.ForeignKey('SuperMarket', on_delete=models.SET_NULL, null=True, blank=True)
+    servings = models.PositiveSmallIntegerField(default=1)
+    days = models.PositiveSmallIntegerField(default=1)
+    meal_types = models.JSONField(default=list)
+    plan = models.JSONField()
+    total_cost_bd = models.DecimalField(max_digits=8, decimal_places=3, default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']

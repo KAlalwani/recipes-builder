@@ -8,6 +8,7 @@ from .models import (
     Recipe,
     RecipeIngredient,
     RecipeStep,
+    SavedPlan,
     StockItem,
     StoreProduct,
     SuperMarket,
@@ -112,15 +113,45 @@ class PlanRequestSerializer(serializers.Serializer):
     use_preferences = serializers.BooleanField(default=False)
     supermarket = serializers.PrimaryKeyRelatedField(queryset=SuperMarket.objects.all(), required=False)
     servings = serializers.IntegerField(default=1, min_value=1)
-    meals_count = serializers.IntegerField(default=3, min_value=1, max_value=14)
+    days = serializers.IntegerField(default=1, min_value=1, max_value=14)
+    meal_types = serializers.ListField(
+        child=serializers.ChoiceField(choices=Meal.choices),
+        default=lambda: ["breakfast", "lunch", "dinner"],
+        allow_empty=False,
+    )
     budget_bd = serializers.DecimalField(max_digits=8, decimal_places=3, required=False, allow_null=True)
     diet_tag_ids = serializers.ListField(child=serializers.IntegerField(), default=list)
     excluded_ingredient_ids = serializers.ListField(child=serializers.IntegerField(), default=list)
     tool_ids = serializers.ListField(child=serializers.IntegerField(), required=False, allow_null=True)
-    meal_types = serializers.ListField(child=serializers.ChoiceField(choices=Meal.choices), required=False)
     seed = serializers.IntegerField(required=False, allow_null=True)
+    allow_unpriced = serializers.BooleanField(default=False)
+    estimate_missing = serializers.BooleanField(default=True)
 
     def validate(self, data):
         if not data["use_preferences"] and "supermarket" not in data:
             raise serializers.ValidationError({"supermarket": "Required unless use_preferences is true."})
         return data
+
+
+class SavedPlanListSerializer(serializers.ModelSerializer):
+    supermarket_name = serializers.CharField(source="supermarket.name", read_only=True, default=None)
+
+    class Meta:
+        model = SavedPlan
+        fields = [
+            "id", "name", "supermarket", "supermarket_name", "servings", "days",
+            "meal_types", "total_cost_bd", "created_at",
+        ]
+        read_only_fields = ["total_cost_bd", "created_at"]
+
+
+class SavedPlanSerializer(SavedPlanListSerializer):
+    """Full plan (days and grocery list) as it was when saved."""
+
+    class Meta(SavedPlanListSerializer.Meta):
+        fields = SavedPlanListSerializer.Meta.fields + ["plan"]
+
+    def validate_plan(self, value):
+        if not isinstance(value, dict) or "days" not in value or "grocery_list" not in value:
+            raise serializers.ValidationError("Not a meal plan.")
+        return value

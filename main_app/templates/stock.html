@@ -3,22 +3,44 @@
 
 {% block head %}
 <style>
-    #stock-form { display: grid; gap: 0.75rem; max-width: 32rem; }
-    #stock-form label { display: grid; gap: 0.25rem; }
+    #stock-search { width: 100%; max-width: 28rem; padding: 0.4rem; margin: 0.5rem 0; }
+    details.group { border: 1px solid #ddd; border-radius: 6px; padding: 0.4rem 0.75rem; margin: 0.4rem 0; }
+    details.group summary { cursor: pointer; font-weight: bold; }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0; }
+    .chip { border: 1px solid #aaa; border-radius: 999px; padding: 0.25rem 0.75rem; background: #fff; cursor: pointer; }
+    .chip.selected { background: #2a6; border-color: #2a6; color: #fff; }
+    .chip[hidden], details.group[hidden] { display: none; }
     #status.error { color: #b00020; }
     #stock-table { border-collapse: collapse; margin: 0.5rem 0; }
     #stock-table th, #stock-table td { border: 1px solid #ccc; padding: 0.35rem 0.6rem; text-align: left; }
     #stock-table input[type="number"] { width: 5rem; }
+    #stock-form { display: grid; gap: 0.75rem; max-width: 28rem; margin-top: 0.5rem; }
+    #stock-form label { display: grid; gap: 0.25rem; }
 </style>
 {% endblock head %}
 
 {% block content %}
     <h1>My stock</h1>
-    <p>What you already have at home, counted in packs (for example 1 bag of salt of 1000 g, or half a bottle of oil).
-       The meal planner skips ingredients you already have.</p>
+    <p>Tap the ingredients you already have at home. Each tap adds one typical pack (you can change the pack size
+       below). The meal planner skips what you already have.</p>
+
+    <input type="search" id="stock-search" placeholder="Search ingredients..." autocomplete="off">
+    <div id="browser"></div>
+    <p id="status" role="status"></p>
 
     <section>
-        <h2>Add an item</h2>
+        <h2>What I have</h2>
+        <p id="empty-message" hidden>Nothing here yet. Tap an ingredient above.</p>
+        <table id="stock-table" hidden>
+            <thead>
+                <tr><th>Ingredient</th><th>Packs</th><th>Pack size</th><th>In total</th><th></th></tr>
+            </thead>
+            <tbody id="stock-body"></tbody>
+        </table>
+    </section>
+
+    <details>
+        <summary>Add with an exact pack size</summary>
         <form id="stock-form">
             <label>Ingredient
                 <input type="text" name="ingredient" list="ingredient-list" autocomplete="off" required>
@@ -39,138 +61,7 @@
             </label>
             <div><button type="submit">Add to my stock</button></div>
         </form>
-        <p id="status" role="status"></p>
-    </section>
+    </details>
 
-    <section>
-        <h2>What I have</h2>
-        <p id="empty-message" hidden>Nothing here yet.</p>
-        <table id="stock-table" hidden>
-            <thead>
-                <tr><th>Ingredient</th><th>Packs</th><th>Pack size</th><th>In total</th><th></th></tr>
-            </thead>
-            <tbody id="stock-body"></tbody>
-        </table>
-    </section>
-
-    <script type="module">
-        import {
-            getIngredients, getStock, addStockItem, updateStockItem, deleteStockItem,
-        } from "{% static 'main_app/js/api.js' %}";
-
-        const form = document.getElementById("stock-form");
-        const statusEl = document.getElementById("status");
-        const tableEl = document.getElementById("stock-table");
-        const bodyEl = document.getElementById("stock-body");
-        const emptyEl = document.getElementById("empty-message");
-        let ingredients = [];
-
-        // Build DOM with textContent (never innerHTML).
-        const el = (tag, text, props = {}) => {
-            const node = document.createElement(tag);
-            if (text !== undefined) node.textContent = text;
-            return Object.assign(node, props);
-        };
-
-        function showStatus(message, isError = false) {
-            statusEl.textContent = message;
-            statusEl.className = isError ? "error" : "";
-        }
-
-        const findIngredient = (name) =>
-            ingredients.find((i) => i.name.toLowerCase() === name.trim().toLowerCase());
-
-        const unitLabel = (unit) => (unit === "pc" ? "pieces" : unit);
-        const round = (n) => Number(Number(n).toFixed(2));
-
-        function renderStock(items) {
-            bodyEl.replaceChildren();
-            tableEl.hidden = items.length === 0;
-            emptyEl.hidden = items.length > 0;
-
-            for (const item of items) {
-                const packsInput = el("input", undefined, {
-                    type: "number", min: "0", step: "0.25", value: round(item.packs),
-                });
-                const saveButton = el("button", "Save", { type: "button" });
-                const deleteButton = el("button", "Delete", { type: "button" });
-
-                saveButton.addEventListener("click", () => run(async () => {
-                    await updateStockItem(item.id, { packs: packsInput.value });
-                    showStatus("Saved.");
-                }));
-                deleteButton.addEventListener("click", () => run(async () => {
-                    if (!confirm(`Remove ${item.ingredient_name} from your stock?`)) return;
-                    await deleteStockItem(item.id);
-                    showStatus("Removed.");
-                }));
-
-                const packsCell = el("td");
-                packsCell.append(packsInput);
-                const actionsCell = el("td");
-                actionsCell.append(saveButton, " ", deleteButton);
-
-                const row = el("tr");
-                row.append(
-                    el("td", item.ingredient_name),
-                    packsCell,
-                    el("td", `${round(item.pack_size)} ${unitLabel(item.pack_unit)}`),
-                    el("td", `${round(item.packs * item.pack_size)} ${unitLabel(item.pack_unit)}`),
-                    actionsCell,
-                );
-                bodyEl.append(row);
-            }
-        }
-
-        // Run an action, then refresh the table; show any error.
-        async function run(action) {
-            try {
-                await action();
-                renderStock(await getStock());
-            } catch (error) {
-                showStatus(error.message, true);
-            }
-        }
-
-        async function init() {
-            try {
-                ingredients = await getIngredients();
-                const list = document.getElementById("ingredient-list");
-                for (const i of ingredients) list.append(el("option", undefined, { value: i.name }));
-                renderStock(await getStock());
-            } catch (error) {
-                showStatus(error.message, true);
-            }
-        }
-
-        // Picking an ingredient suggests its usual unit.
-        form.elements.ingredient.addEventListener("input", () => {
-            const match = findIngredient(form.elements.ingredient.value);
-            const unitSelect = form.elements.pack_unit;
-            if (match && [...unitSelect.options].some((o) => o.value === match.base_unit)) {
-                unitSelect.value = match.base_unit;
-            }
-        });
-
-        form.addEventListener("submit", (event) => {
-            event.preventDefault();
-            const match = findIngredient(form.elements.ingredient.value);
-            if (!match) {
-                showStatus("Pick an ingredient from the list.", true);
-                return;
-            }
-            run(async () => {
-                await addStockItem({
-                    ingredient: match.id,
-                    packs: form.elements.packs.value,
-                    pack_size: form.elements.pack_size.value,
-                    pack_unit: form.elements.pack_unit.value,
-                });
-                form.reset();
-                showStatus("Added.");
-            });
-        });
-
-        init();
-    </script>
+    <script type="module" src="{% static 'main_app/js/stock.js' %}"></script>
 {% endblock %}

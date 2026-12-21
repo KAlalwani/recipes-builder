@@ -1,3 +1,6 @@
+from decimal import Decimal, InvalidOperation
+
+from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -8,6 +11,7 @@ from .models import (
     Ingredient,
     Price,
     Recipe,
+    SavedPlan,
     StockItem,
     StoreProduct,
     SuperMarket,
@@ -20,6 +24,8 @@ from .serializers import (
     PlanRequestSerializer,
     PriceSerializer,
     RecipeSerializer,
+    SavedPlanListSerializer,
+    SavedPlanSerializer,
     StockItemSerializer,
     StoreProductSerializer,
     SuperMarketSerializer,
@@ -134,7 +140,10 @@ class PlanView(APIView):
             if not request.user.is_authenticated:
                 return Response({"detail": "Log in to use saved preferences."}, status=status.HTTP_401_UNAUTHORIZED)
             try:
-                plan = plan_for_user(request.user, meals_count=d["meals_count"], seed=d.get("seed"))
+                plan = plan_for_user(
+                    request.user, days=d["days"], meal_types=d["meal_types"],
+                    seed=d.get("seed"), allow_unpriced=d["allow_unpriced"],
+                )
             except UserPreference.DoesNotExist:
                 return Response({"detail": "Save your preferences first."}, status=status.HTTP_400_BAD_REQUEST)
             except ValueError as e:
@@ -143,12 +152,35 @@ class PlanView(APIView):
             plan = generate_plan(
                 supermarket=d["supermarket"],
                 servings=d["servings"],
-                meals_count=d["meals_count"],
+                days=d["days"],
+                meal_types=d["meal_types"],
                 budget_bd=d.get("budget_bd"),
                 diet_tag_ids=d["diet_tag_ids"],
                 excluded_ingredient_ids=d["excluded_ingredient_ids"],
                 tool_ids=d.get("tool_ids"),
-                meal_types=d.get("meal_types"),
                 seed=d.get("seed"),
+                allow_unpriced=d["allow_unpriced"],
+                estimate_missing=d["estimate_missing"],
             )
         return Response(plan)
+
+
+class SavedPlanViewSet(viewsets.ModelViewSet):
+    """The logged-in user's saved plans. The list is light; open one to get the full plan."""
+    permission_classes = [IsAuthenticated]
+    http_method_names = ["get", "post", "patch", "delete", "head", "options"]
+
+    def get_queryset(self):
+        return SavedPlan.objects.filter(user=self.request.user).select_related("supermarket")
+
+    def get_serializer_class(self):
+        return SavedPlanListSerializer if self.action == "list" else SavedPlanSerializer
+
+    def perform_create(self, serializer):
+        plan = serializer.validated_data["plan"]
+        try:
+            total = Decimal(str(plan.get("total_cost_bd", 0))).quantize(Decimal("0.001"))
+        except InvalidOperation:
+            total = Decimal("0")
+        name = serializer.validated_data.get("name") or timezone.now().strftime("Plan %d %b %Y")
+        serializer.save(user=self.request.user, total_cost_bd=total, name=name)

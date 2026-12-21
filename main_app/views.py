@@ -2,7 +2,7 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.shortcuts import redirect, render, get_object_or_404
-from .models import Recipe
+from .models import Recipe, SavedPlan
 
 
 def home(request):
@@ -38,3 +38,12 @@ def dashboard(request):
 @login_required
 def stock(request):
     return render(request, 'stock.html')
+
+@login_required
+def plans(request):
+    return render(request, 'plans.html')
+
+@login_required
+def plan_detail(request, plan_id):
+    get_object_or_404(SavedPlan, pk=plan_id, user=request.user)
+    return render(request, 'plan_detail.html', {'plan_id': plan_id})
