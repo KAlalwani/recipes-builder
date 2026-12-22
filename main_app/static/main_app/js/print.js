@@ -1,6 +1,6 @@
 // Printing: a recipe sheet for every recipe in a plan, and print modes that show only part of the page.
-import { getRecipe } from "./api.js";
-import { el, fmt } from "./dom.js";
+import { getRecipe } from "./api.js?v=3";
+import { el, fmt } from "./dom.js?v=3";
 
 export async function renderRecipeSheets(plan, servings, container) {
   const ids = [...new Set(plan.days.flatMap((d) => d.meals.filter((m) => m.recipe).map((m) => m.recipe.id)))];

@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block head %}
-<link rel="stylesheet" href="{% static 'main_app/css/plan.css' %}">
+<link rel="stylesheet" href="{% static 'css/plan.css' %}">
 <style>
     #recipe img.photo { max-width: 100%; width: 28rem; border-radius: 6px; }
     #recipe .meta { color: #555; }
@@ -23,7 +23,7 @@
     <article id="recipe" data-id="{{ recipe_id }}" data-auth="{{ user.is_authenticated|yesno:'true,false' }}"></article>
 
     <script type="module">
-        import { getRecipe, getReviews, saveReview, deleteReview } from "{% static 'main_app/js/api.js' %}";
+        import { getRecipe, getReviews, saveReview, deleteReview } from "{% static 'main_app/js/api.js' %}?v=2";
 
         const root = document.getElementById("recipe");
         const statusEl = document.getElementById("status");

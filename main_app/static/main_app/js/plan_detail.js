@@ -1,7 +1,7 @@
-import { getSavedPlan, updateSavedPlan, swapRecipe } from "./api.js";
-import { el } from "./dom.js";
-import { renderPlan, stateFromJson, stateToJson } from "./plan_view.js";
-import { printMode, renderRecipeSheets } from "./print.js";
+import { getSavedPlan, updateSavedPlan, swapRecipe } from "./api.js?v=3";
+import { el } from "./dom.js?v=3";
+import { renderPlan, stateFromJson, stateToJson } from "./plan_view.js?v=3";
+import { printMode, renderRecipeSheets } from "./print.js?v=3";
 
 const root = document.getElementById("saved-plan");
 const statusEl = document.getElementById("status");

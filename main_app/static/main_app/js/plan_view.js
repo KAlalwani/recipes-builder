@@ -1,7 +1,7 @@
 // Draws a meal plan (days + grocery list) into a container.
 // options: { onSwap(day, slot), state, onStateChange(state) }
 //   state = { checked: Set of ingredient names, removed: Set of ingredient names }
-import { el, capitalize, bd } from "./dom.js";
+import { el, capitalize, bd } from "./dom.js?v=3";
 
 export const emptyState = () => ({ checked: new Set(), removed: new Set() });
 export const stateFromJson = (json = {}) => ({
