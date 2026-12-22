@@ -60,11 +60,16 @@ async function run(action) {
 
 async function toggle(ingredient) {
   const items = stockByIngredient.get(ingredient.id);
-  if (items) {
+  if (items && items.some((item) => Number(item.packs) > 0)) {
     if (!confirm(`Remove ${ingredient.name} from your stock?`)) return;
     await run(async () => {
       for (const item of items) await deleteStockItem(item.id);
       showStatus(`Removed ${ingredient.name}.`);
+    });
+  } else if (items && items.length > 0) {
+    await run(async () => {
+      await updateStockItem(items[0].id, { packs: "1" });
+      showStatus(`Restocked ${ingredient.name} (1 pack).`);
     });
   } else {
     const pack = quickPack(ingredient);
@@ -107,7 +112,7 @@ function buildBrowser() {
 
 function updateChips() {
   for (const [id, chip] of chips) {
-    const selected = stockByIngredient.has(id);
+    const selected = (stockByIngredient.get(id) ?? []).some((item) => Number(item.packs) > 0);
     chip.classList.toggle("selected", selected);
     chip.setAttribute("aria-pressed", String(selected));
     chip.textContent = (selected ? "\u2713 " : "") + byId.get(id).name;
@@ -133,10 +138,17 @@ function renderTable(items) {
   tableEl.hidden = items.length === 0;
   emptyEl.hidden = items.length > 0;
   for (const item of items) {
-    const packsInput = el("input", undefined, { type: "number", min: "0", step: "0.25", value: fmt(item.packs) });
+    const packsInput = el("input", undefined, { type: "number", min: "0", step: "0.01", value: fmt(item.packs) });
     const sizeInput = el("input", undefined, { type: "number", min: "0.01", step: "0.01", value: fmt(item.pack_size) });
     const save = el("button", "Save", { type: "button" });
     const remove = el("button", "Delete", { type: "button" });
+    const packsRemaining = Number(item.packs);
+    const amountLeft = packsRemaining * Number(item.pack_size);
+    const stockStatus = packsRemaining <= 0
+      ? el("strong", "Empty", { className: "stock-status empty" })
+      : packsRemaining <= 0.25
+        ? el("strong", "Near empty", { className: "stock-status near-empty" })
+        : el("span", "In stock", { className: "stock-status in-stock" });
     save.addEventListener("click", () => run(async () => {
       await updateStockItem(item.id, { packs: packsInput.value, pack_size: sizeInput.value });
       showStatus("Saved.");
@@ -154,11 +166,13 @@ function renderTable(items) {
     }
     const packsCell = el("td"); packsCell.append(packsInput);
     const sizeCell = el("td"); sizeCell.append(sizeInput, ` ${unitLabel(item.pack_unit)}`);
+    const statusCell = el("td"); statusCell.append(stockStatus);
     const actionsCell = el("td"); actionsCell.append(save, " ", remove);
 
     const row = el("tr");
     row.append(nameCell, packsCell, sizeCell,
-      el("td", `${fmt(item.packs * item.pack_size)} ${unitLabel(item.pack_unit)}`), actionsCell);
+      el("td", `${fmt(amountLeft)} ${unitLabel(item.pack_unit)}`),
+      statusCell, actionsCell);
     bodyEl.append(row);
   }
 }

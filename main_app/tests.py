@@ -1,7 +1,10 @@
+from decimal import Decimal
+from types import SimpleNamespace
+
 from django.test import TestCase
 
-from .models import Ingredient, Recipe, RecipeIngredient, SuperMarket
-from .services import generate_plan, swap_recipe
+from .models import Ingredient, Recipe, RecipeIngredient, StoreProduct, SuperMarket
+from .services import build_grocery_list, generate_plan, swap_recipe
 
 
 class DailyCaloriesPlanTests(TestCase):
@@ -90,3 +93,40 @@ class RecipeIngredientFilterTests(TestCase):
 
         self.assertEqual(response.status_code, 400)
         self.assertIn("exclude_ingredient_ids", response.json())
+
+
+class StockAmountComparisonTests(TestCase):
+    def test_remaining_stock_amount_is_subtracted_from_grocery_need(self):
+        supermarket = SuperMarket.objects.create(name="Stock test market")
+        ingredient = Ingredient.objects.create(name="Test flour")
+        recipe = Recipe.objects.create(title="Flour recipe", meal_type="breakfast")
+        RecipeIngredient.objects.create(recipe=recipe, ingredient=ingredient, quantity="500", unit="g")
+        product = StoreProduct.objects.create(
+            supermarket=supermarket,
+            ingredient=ingredient,
+            product_name="Flour pack",
+            pack_size="1000",
+            pack_unit="g",
+        )
+        prices = {
+            ingredient.id: [(product, Decimal("1.000"), Decimal("1000"), "g", False)],
+        }
+        for packs, expected_in_stock, expected_to_buy in [
+            ("0", 0, 1),
+            ("0.25", 250, 1),
+            ("1", 1000, 0),
+        ]:
+            with self.subTest(packs=packs):
+                stock = {
+                    ingredient.id: [
+                        SimpleNamespace(
+                            packs=Decimal(packs),
+                            pack_size=Decimal("1000"),
+                            pack_unit="g",
+                        ),
+                    ],
+                }
+                lines, _, _ = build_grocery_list([recipe], 1, prices, stock)
+
+                self.assertEqual(lines[0]["in_stock"], expected_in_stock)
+                self.assertEqual(lines[0]["packs"], expected_to_buy)

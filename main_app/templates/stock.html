@@ -16,13 +16,18 @@
     #stock-table input[type="number"] { width: 5rem; }
     #stock-form { display: grid; gap: 0.75rem; max-width: 28rem; margin-top: 0.5rem; }
     #stock-form label { display: grid; gap: 0.25rem; }
+    .stock-status { font-weight: bold; }
+    .stock-status.empty { color: #b00020; }
+    .stock-status.near-empty { color: #9a6400; }
+    .stock-status.in-stock { color: #267a3e; }
 </style>
 {% endblock head %}
 
 {% block content %}
     <h1>My stock</h1>
-    <p>Tap the ingredients you already have at home. Each tap adds one typical pack (you can change the pack size
-       below). The meal planner skips what you already have.</p>
+    <p>Tap ingredients to add a typical pack, then update the amount left as you use it. The planner compares
+       the amount left against recipe needs when building your grocery list.</p>
+    <p>Zero is marked Empty; a quarter-pack or less is marked Near empty.</p>
 
     <input type="search" id="stock-search" placeholder="Search ingredients..." autocomplete="off">
     <div id="browser"></div>
@@ -33,7 +38,7 @@
         <p id="empty-message" hidden>Nothing here yet. Tap an ingredient above.</p>
         <table id="stock-table" hidden>
             <thead>
-                <tr><th>Ingredient</th><th>Packs</th><th>Pack size</th><th>In total</th><th></th></tr>
+                <tr><th>Ingredient</th><th>Packs left</th><th>Pack size</th><th>Amount left</th><th>Status</th><th></th></tr>
             </thead>
             <tbody id="stock-body"></tbody>
         </table>
@@ -46,8 +51,8 @@
                 <input type="text" name="ingredient" list="ingredient-list" autocomplete="off" required>
                 <datalist id="ingredient-list"></datalist>
             </label>
-            <label>Packs (0.5 = half a pack left)
-                <input type="number" name="packs" min="0" step="0.25" value="1" required>
+            <label>Packs left (0.5 = half a pack; 0 = empty)
+                <input type="number" name="packs" min="0" step="0.01" value="1" required>
             </label>
             <label>Size of one pack
                 <input type="number" name="pack_size" min="0.01" step="0.01" required>
@@ -63,5 +68,5 @@
         </form>
     </details>
 
-    <script type="module" src="{% static 'main_app/js/stock.js' %}"></script>
+    <script type="module" src="{% static 'main_app/js/stock.js' %}?v=3"></script>
 {% endblock %}
