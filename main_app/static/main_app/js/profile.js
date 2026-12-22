@@ -1,8 +1,8 @@
 import {
   getAccount, saveAccount, getMyPreferences, saveMyPreferences, getSupermarkets, getDietTags, getTools,
   getIngredients, getReviews, deleteReview, getSavedPlans, getStock,
-} from "./api.js";
-import { el } from "./dom.js";
+} from "./api.js?v=3";
+import { el } from "./dom.js?v=3";
 
 const accountForm = document.getElementById("account-form");
 const prefsForm = document.getElementById("prefs-form");

@@ -197,12 +197,18 @@ def _day_calories(meals):
     return sum(kcal) if kcal and all(k is not None for k in kcal) else None
 
 
-def _build_notes(missing, lines):
+def _build_notes(missing, lines, max_calories_per_day=None):
     notes = []
     if missing:
         what = ", ".join(f"{slot} x{count}" for slot, count in missing.items())
-        notes.append(f"No recipe found for: {what}. Try a bigger budget, fewer filters, or allow recipes "
-                     "with missing prices.")
+        suggestions = "Try a bigger budget, fewer filters"
+        if max_calories_per_day is not None:
+            suggestions += ", or a higher daily calorie maximum"
+        else:
+            suggestions += ", or allow recipes with missing prices"
+        notes.append(f"No recipe found for: {what}. {suggestions}.")
+        if max_calories_per_day is not None:
+            notes.append("Recipes without calorie information are excluded when a daily maximum is set.")
     estimated = sum(1 for line in lines if line["estimated"])
     if estimated:
         notes.append(f"{estimated} grocery item(s) are priced from other stores, so the total is approximate.")
@@ -211,13 +217,15 @@ def _build_notes(missing, lines):
 
 def generate_plan(*, supermarket, servings=1, days=1, meal_types=None, budget_bd=None,
                   diet_tag_ids=(), excluded_ingredient_ids=(), tool_ids=None,
-                  stock=None, ratings=None, seed=None, allow_unpriced=False, estimate_missing=True):
+                  stock=None, ratings=None, seed=None, allow_unpriced=False, estimate_missing=True,
+                  max_calories_per_day=None):
     """Plan `days` days with one recipe per chosen meal type per day, plus one grocery list.
 
     - Recipes match the slot's meal type (lunch and dinner recipes can swap). Least-used recipes are
       preferred, so a recipe repeats only when there are not enough different ones.
     - ratings (recipe id -> stars) make liked recipes more likely and disliked ones less likely.
     - budget_bd is for the whole plan (grocery list rounded up to whole packs, minus stock).
+    - max_calories_per_day caps the sum of meal calories per serving for each day.
     - estimate_missing: ingredients without a price at this store use other stores' prices, flagged.
     - allow_unpriced: allow recipes that contain ingredients with no price anywhere.
     - tool_ids=None means no tool filtering. stock: ingredient_id -> list of StockItem.
@@ -239,6 +247,7 @@ def generate_plan(*, supermarket, servings=1, days=1, meal_types=None, budget_bd
 
     for day_number in range(1, days + 1):
         today = set()
+        today_calories = 0
         meals = []
         for slot in slots:
             pool = ([r for r in candidates if r.meal_type == slot]
@@ -247,6 +256,10 @@ def generate_plan(*, supermarket, servings=1, days=1, meal_types=None, budget_bd
             pool.sort(key=lambda r: (r.id in today, used[r.id] / _weight(ratings, r.id)))
             picked = None
             for recipe in pool:
+                if max_calories_per_day is not None:
+                    calories = recipe.calories_per_serving
+                    if calories is None or today_calories + calories > max_calories_per_day:
+                        continue
                 lines, unpriced, total = build_grocery_list(chosen + [recipe], servings, prices, stock)
                 if unpriced and not allow_unpriced:
                     continue
@@ -258,6 +271,8 @@ def generate_plan(*, supermarket, servings=1, days=1, meal_types=None, budget_bd
                 chosen.append(picked)
                 used[picked.id] += 1
                 today.add(picked.id)
+                if max_calories_per_day is not None:
+                    today_calories += picked.calories_per_serving
             else:
                 missing[slot] += 1
             meals.append({"slot": slot, "recipe": _recipe_summary(picked) if picked else None})
@@ -272,13 +287,13 @@ def generate_plan(*, supermarket, servings=1, days=1, meal_types=None, budget_bd
         "unpriced": unpriced,
         "total_cost_bd": total,
         "budget_bd": budget_bd,
-        "notes": _build_notes(missing, lines),
+        "notes": _build_notes(missing, lines, max_calories_per_day),
     }
 
 
 def swap_recipe(*, plan, day, slot, supermarket, servings=1, budget_bd=None, diet_tag_ids=(),
                 excluded_ingredient_ids=(), tool_ids=None, stock=None, ratings=None, seed=None,
-                allow_unpriced=False, estimate_missing=True):
+                allow_unpriced=False, estimate_missing=True, max_calories_per_day=None):
     """Replace the recipe in one slot of an existing plan with a different one.
     Returns the updated plan (grocery list recalculated), or None if no other recipe fits."""
     rng = random.Random(seed)
@@ -298,6 +313,17 @@ def swap_recipe(*, plan, day, slot, supermarket, servings=1, budget_bd=None, die
             if m["recipe"] and m is not target and m["recipe"]["id"] in known]
     in_plan = Counter(r.id for r in kept)
     same_day = {m["recipe"]["id"] for m in target_day["meals"] if m["recipe"] and m is not target}
+    other_day_calories = 0
+    known_other_day_calories = True
+    if max_calories_per_day is not None:
+        for meal in target_day["meals"]:
+            if meal is target or not meal["recipe"]:
+                continue
+            calories = meal["recipe"]["calories_per_serving"]
+            if calories is None:
+                known_other_day_calories = False
+                break
+            other_day_calories += calories
 
     candidates = _weighted_order(
         list(candidate_recipes(diet_tag_ids, excluded_ingredient_ids, tool_ids, None)), ratings, rng
@@ -308,6 +334,14 @@ def swap_recipe(*, plan, day, slot, supermarket, servings=1, budget_bd=None, die
     pool.sort(key=lambda r: (r.id in same_day, in_plan[r.id] / _weight(ratings, r.id)))
 
     for recipe in pool:
+        if max_calories_per_day is not None:
+            calories = recipe.calories_per_serving
+            if (
+                not known_other_day_calories
+                or calories is None
+                or other_day_calories + calories > max_calories_per_day
+            ):
+                continue
         lines, unpriced, total = build_grocery_list(kept + [recipe], servings, prices, stock)
         if unpriced and not allow_unpriced:
             continue
@@ -322,13 +356,14 @@ def swap_recipe(*, plan, day, slot, supermarket, servings=1, budget_bd=None, die
             "unpriced": unpriced,
             "total_cost_bd": total,
             "budget_bd": budget_bd,
-            "notes": _build_notes(missing, lines),
+            "notes": _build_notes(missing, lines, max_calories_per_day),
         })
         return plan
     return None
 
 
-def plan_for_user(user, days=1, meal_types=None, seed=None, allow_unpriced=False):
+def plan_for_user(user, days=1, meal_types=None, seed=None, allow_unpriced=False,
+                  max_calories_per_day=None):
     pref = UserPreference.objects.get(user=user)
     if pref.preferred_supermarket is None:
         raise ValueError("Choose a preferred supermarket first.")
@@ -345,4 +380,5 @@ def plan_for_user(user, days=1, meal_types=None, seed=None, allow_unpriced=False
         ratings=user_ratings(user),
         seed=seed,
         allow_unpriced=allow_unpriced,
+        max_calories_per_day=max_calories_per_day,
     )

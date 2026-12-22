@@ -247,6 +247,7 @@ class PlanView(APIView):
                 plan = plan_for_user(
                     user, days=d["days"], meal_types=d["meal_types"],
                     seed=d.get("seed"), allow_unpriced=d["allow_unpriced"],
+                    max_calories_per_day=d.get("max_calories_per_day"),
                 )
             except UserPreference.DoesNotExist:
                 return Response({"detail": "Save your preferences first."}, status=status.HTTP_400_BAD_REQUEST)
@@ -259,6 +260,7 @@ class PlanView(APIView):
                 days=d["days"],
                 meal_types=d["meal_types"],
                 budget_bd=d.get("budget_bd"),
+                max_calories_per_day=d.get("max_calories_per_day"),
                 diet_tag_ids=d["diet_tag_ids"],
                 excluded_ingredient_ids=d["excluded_ingredient_ids"],
                 tool_ids=d.get("tool_ids"),
@@ -288,6 +290,7 @@ class SwapView(APIView):
                 supermarket=d["supermarket"],
                 servings=d["servings"],
                 budget_bd=d.get("budget_bd"),
+                max_calories_per_day=d.get("max_calories_per_day"),
                 diet_tag_ids=d["diet_tag_ids"],
                 excluded_ingredient_ids=d["excluded_ingredient_ids"],
                 tool_ids=d.get("tool_ids"),
@@ -300,8 +303,15 @@ class SwapView(APIView):
         except (ValueError, KeyError, TypeError):
             return Response({"detail": "That meal is not in the plan."}, status=status.HTTP_400_BAD_REQUEST)
         if plan is None:
+            if d.get("max_calories_per_day") is not None:
+                detail = (
+                    "No other recipe fits this meal with your filters, budget, "
+                    "and daily calorie maximum."
+                )
+            else:
+                detail = "No other recipe fits this meal with your filters and budget."
             return Response(
-                {"detail": "No other recipe fits this meal with your filters and budget."},
+                {"detail": detail},
                 status=status.HTTP_409_CONFLICT,
             )
         return Response(plan)

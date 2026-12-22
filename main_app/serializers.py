@@ -156,6 +156,7 @@ class PlanRequestSerializer(serializers.Serializer):
         allow_empty=False,
     )
     budget_bd = serializers.DecimalField(max_digits=8, decimal_places=3, required=False, allow_null=True)
+    max_calories_per_day = serializers.IntegerField(required=False, allow_null=True, min_value=1)
     diet_tag_ids = serializers.ListField(child=serializers.IntegerField(), default=list)
     excluded_ingredient_ids = serializers.ListField(child=serializers.IntegerField(), default=list)
     tool_ids = serializers.ListField(child=serializers.IntegerField(), required=False, allow_null=True)

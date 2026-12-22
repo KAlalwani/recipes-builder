@@ -1,9 +1,9 @@
 import {
-  getSupermarkets, getDietTags, getTools, getMyPreferences, saveMyPreferences, generatePlan, savePlan, swapRecipe,
-} from "./api.js";
-import { el } from "./dom.js";
-import { emptyState, renderPlan, stateToJson } from "./plan_view.js";
-import { printMode, renderRecipeSheets } from "./print.js";
+  getSupermarkets, getDietTags, getTools, getIngredients, getMyPreferences, saveMyPreferences, generatePlan, savePlan, swapRecipe,
+} from "./api.js?v=3";
+import { el } from "./dom.js?v=3";
+import { emptyState, renderPlan, stateToJson } from "./plan_view.js?v=3";
+import { printMode, renderRecipeSheets } from "./print.js?v=3";
 
 const form = document.getElementById("plan-form");
 const statusEl = document.getElementById("status");
@@ -12,11 +12,13 @@ const sheetsEl = document.getElementById("recipe-sheets");
 const saveArea = document.getElementById("save-area");
 const actions = document.getElementById("plan-actions");
 const saveMessage = document.getElementById("save-message");
+const excludedBox = document.getElementById("excluded-chips");
 
 let lastPlan = null;
 let lastRequest = null;
 let listState = emptyState();
 let excludedIds = []; // ingredients the user never wants, from their saved preferences
+let ingredients = [];
 
 function showStatus(message, isError = false) {
   statusEl.textContent = message;
@@ -43,6 +45,25 @@ function setChecked(name, ids = []) {
   });
 }
 
+function renderExcluded() {
+  excludedBox.replaceChildren();
+  if (excludedIds.length === 0) {
+    excludedBox.append(el("span", "None"));
+    return;
+  }
+  for (const id of excludedIds) {
+    const ingredient = ingredients.find((item) => item.id === id);
+    const remove = el("button", `${ingredient ? ingredient.name : id} \u00d7`, {
+      type: "button", className: "chip",
+    });
+    remove.addEventListener("click", () => {
+      excludedIds = excludedIds.filter((excludedId) => excludedId !== id);
+      renderExcluded();
+    });
+    excludedBox.append(remove, " ");
+  }
+}
+
 function readForm() {
   const f = form.elements;
   const tools = checkedIds("tool");
@@ -52,6 +73,7 @@ function readForm() {
     days: Number(f.days.value),
     meal_types: checkedValues("meal"),
     budget_bd: f.budget.value === "" ? null : f.budget.value,
+    max_calories_per_day: f.max_calories_per_day.value === "" ? null : Number(f.max_calories_per_day.value),
     diet_tag_ids: checkedIds("diet"),
     excluded_ingredient_ids: excludedIds,
     tool_ids: tools.length ? tools : null, // null = no tool filtering
@@ -78,13 +100,18 @@ async function handleSwap(day, slot) {
 
 async function init() {
   try {
-    const [supermarkets, tags, tools, prefs] = await Promise.all([
-      getSupermarkets(), getDietTags(), getTools(), getMyPreferences(),
+    const [supermarkets, tags, tools, allIngredients, prefs] = await Promise.all([
+      getSupermarkets(), getDietTags(), getTools(), getIngredients(), getMyPreferences(),
     ]);
+    ingredients = allIngredients;
     const select = form.elements.supermarket;
     for (const s of supermarkets) select.append(el("option", s.name, { value: s.id }));
     fillCheckboxes(document.getElementById("diet-options"), "diet", tags);
     fillCheckboxes(document.getElementById("tool-options"), "tool", tools);
+    const ingredientList = document.getElementById("ingredient-list");
+    for (const ingredient of ingredients) {
+      ingredientList.append(el("option", undefined, { value: ingredient.name }));
+    }
 
     // Prefill from saved preferences
     if (prefs.preferred_supermarket) select.value = prefs.preferred_supermarket;
@@ -93,10 +120,25 @@ async function init() {
     setChecked("diet", prefs.dietary_restrictions);
     setChecked("tool", prefs.avalibale_tools);
     excludedIds = prefs.excluded_ingredients ?? [];
+    renderExcluded();
   } catch (error) {
     showStatus(error.message, true);
   }
 }
+
+document.getElementById("add-excluded").addEventListener("click", () => {
+  const input = form.elements.excluded_input;
+  const match = ingredients.find((ingredient) =>
+    ingredient.name.toLowerCase() === input.value.trim().toLowerCase());
+  if (!match) {
+    showStatus("Pick an ingredient from the list.", true);
+    return;
+  }
+  if (!excludedIds.includes(match.id)) excludedIds.push(match.id);
+  input.value = "";
+  showStatus("");
+  renderExcluded();
+});
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -134,6 +176,7 @@ document.getElementById("save-prefs").addEventListener("click", async () => {
       servings: data.servings,
       dietary_restrictions: data.diet_tag_ids,
       avalibale_tools: data.tool_ids ?? [],
+      excluded_ingredients: data.excluded_ingredient_ids,
     });
     showStatus("Preferences saved.");
   } catch (error) {
