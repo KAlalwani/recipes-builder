@@ -1,6 +1,6 @@
 from django.test import TestCase
 
-from .models import Recipe, SuperMarket
+from .models import Ingredient, Recipe, RecipeIngredient, SuperMarket
 from .services import generate_plan, swap_recipe
 
 
@@ -66,3 +66,27 @@ class DailyCaloriesPlanTests(TestCase):
         )
 
         self.assertEqual(updated["days"][0]["meals"][0]["recipe"]["id"], allowed.id)
+
+
+class RecipeIngredientFilterTests(TestCase):
+    def test_excluded_ingredient_ids_match_exact_ingredients(self):
+        peanut = Ingredient.objects.create(name="Peanut")
+        peanut_oil = Ingredient.objects.create(name="Peanut oil")
+        contains_peanut = Recipe.objects.create(title="Peanut dish", meal_type="snack")
+        uses_peanut_oil = Recipe.objects.create(title="Peanut oil dish", meal_type="snack")
+        RecipeIngredient.objects.create(recipe=contains_peanut, ingredient=peanut, quantity="1")
+        RecipeIngredient.objects.create(recipe=uses_peanut_oil, ingredient=peanut_oil, quantity="1")
+
+        response = self.client.get(
+            "/api/recipes/",
+            {"exclude_ingredient_ids": str(peanut.id)},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual([recipe["id"] for recipe in response.json()], [uses_peanut_oil.id])
+
+    def test_invalid_excluded_ingredient_id_returns_validation_error(self):
+        response = self.client.get("/api/recipes/?exclude_ingredient_ids=not-an-id")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("exclude_ingredient_ids", response.json())

@@ -3,6 +3,7 @@ from decimal import Decimal, InvalidOperation
 from django.db.models import Avg, Count, Exists, F, FloatField, OuterRef, Q, Subquery
 from django.utils import timezone
 from rest_framework import generics, status, viewsets
+from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
@@ -80,7 +81,8 @@ SORTS = {
 
 class RecipeViewSet(viewsets.ReadOnlyModelViewSet):
     """Filters: ?search=chicken rice (every word must match the title or an ingredient)
-    ?exclude=peanut,egg (ingredients to avoid)  ?meal_type=lunch  ?diet=Vegetarian&diet=Vegan
+    ?exclude=peanut,egg or ?exclude_ingredient_ids=1&exclude_ingredient_ids=2
+    (ingredients to avoid)  ?meal_type=lunch  ?diet=Vegetarian&diet=Vegan
     ?max_time=30 (minutes)  ?max_calories=600  ?min_rating=4  ?sort=title|time|calories|rating"""
     serializer_class = RecipeSerializer
 
@@ -104,6 +106,15 @@ class RecipeViewSet(viewsets.ReadOnlyModelViewSet):
                 qs = qs.exclude(
                     Exists(RecipeIngredient.objects.filter(recipe=OuterRef("pk"), ingredient__name__icontains=word))
                 )
+        raw_excluded_ids = params.getlist("exclude_ingredient_ids")
+        try:
+            excluded_ids = [int(value) for value in raw_excluded_ids]
+        except ValueError as exc:
+            raise ValidationError({"exclude_ingredient_ids": "Enter valid ingredient IDs."}) from exc
+        if excluded_ids:
+            qs = qs.exclude(
+                Exists(RecipeIngredient.objects.filter(recipe=OuterRef("pk"), ingredient_id__in=excluded_ids))
+            )
         for diet in params.getlist("diet"):
             qs = qs.filter(diet_tags__name__iexact=diet)
         for param, lookup in (("max_time", "prep_time_min__lte"), ("max_calories", "calories_per_serving__lte"),
