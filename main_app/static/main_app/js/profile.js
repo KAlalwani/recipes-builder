@@ -1,0 +1,152 @@
+import {
+  getAccount, saveAccount, getMyPreferences, saveMyPreferences, getSupermarkets, getDietTags, getTools,
+  getIngredients, getReviews, deleteReview, getSavedPlans, getStock,
+} from "./api.js";
+import { el } from "./dom.js";
+
+const accountForm = document.getElementById("account-form");
+const prefsForm = document.getElementById("prefs-form");
+const excludedBox = document.getElementById("excluded-chips");
+const reviewsEl = document.getElementById("my-reviews");
+const accountStatus = document.getElementById("account-status");
+const prefsStatus = document.getElementById("prefs-status");
+
+let ingredients = [];
+let excluded = []; // ingredient ids the user never wants in a plan
+
+const stars = (n) => "\u2605".repeat(n) + "\u2606".repeat(5 - n);
+
+function say(node, message, isError = false) {
+  node.textContent = message;
+  node.className = isError ? "error" : "";
+}
+
+function fillCheckboxes(container, name, items, selected = []) {
+  container.replaceChildren();
+  for (const item of items) {
+    const input = el("input", undefined, { type: "checkbox", name, value: item.id, checked: selected.includes(item.id) });
+    const label = el("label");
+    label.append(input, " " + item.name);
+    container.append(label);
+  }
+}
+
+const checkedIds = (name) =>
+  [...prefsForm.querySelectorAll(`input[name="${name}"]:checked`)].map((i) => Number(i.value));
+
+function renderExcluded() {
+  excludedBox.replaceChildren();
+  if (excluded.length === 0) excludedBox.append(el("span", "None"));
+  for (const id of excluded) {
+    const ingredient = ingredients.find((i) => i.id === id);
+    const remove = el("button", `${ingredient ? ingredient.name : id} \u00d7`, { type: "button", className: "chip selected" });
+    remove.addEventListener("click", () => {
+      excluded = excluded.filter((x) => x !== id);
+      renderExcluded();
+    });
+    excludedBox.append(remove, " ");
+  }
+}
+
+function renderReviews(reviews) {
+  reviewsEl.replaceChildren();
+  if (reviews.length === 0) {
+    reviewsEl.append(el("p", "You haven't rated any recipes yet. Rate recipes to tune your plans."));
+    return;
+  }
+  for (const review of reviews) {
+    const item = el("div", undefined, { className: "review" });
+    item.append(el("a", review.recipe_title, { href: `/recipes/${review.recipe}/` }), " ",
+                el("span", stars(review.stars), { className: "stars" }));
+    if (review.comment) item.append(el("p", review.comment));
+    const remove = el("button", "Delete", { type: "button" });
+    remove.addEventListener("click", async () => {
+      try {
+        await deleteReview(review.id);
+        renderReviews(await getReviews({ mine: 1 }));
+      } catch (error) {
+        reviewsEl.append(el("p", error.message, { className: "error" }));
+      }
+    });
+    item.append(remove);
+    reviewsEl.append(item);
+  }
+}
+
+async function init() {
+  try {
+    const [account, prefs, supermarkets, diets, tools, all, reviews, plans, stock] = await Promise.all([
+      getAccount(), getMyPreferences(), getSupermarkets(), getDietTags(), getTools(), getIngredients(),
+      getReviews({ mine: 1 }), getSavedPlans(), getStock(),
+    ]);
+    ingredients = all;
+
+    document.getElementById("username").textContent = account.username;
+    document.getElementById("joined").textContent = new Date(account.date_joined).toLocaleDateString();
+    accountForm.elements.email.value = account.email;
+    accountForm.elements.first_name.value = account.first_name;
+
+    const select = prefsForm.elements.supermarket;
+    select.append(el("option", "No preference", { value: "" }));
+    for (const s of supermarkets) select.append(el("option", s.name, { value: s.id }));
+    select.value = prefs.preferred_supermarket ?? "";
+    prefsForm.elements.servings.value = prefs.servings;
+    prefsForm.elements.budget.value = prefs.budget_bd ?? "";
+    fillCheckboxes(document.getElementById("diet-options"), "diet", diets, prefs.dietary_restrictions);
+    fillCheckboxes(document.getElementById("tool-options"), "tool", tools, prefs.avalibale_tools);
+
+    const list = document.getElementById("ingredient-list");
+    for (const i of all) list.append(el("option", undefined, { value: i.name }));
+    excluded = [...prefs.excluded_ingredients];
+    renderExcluded();
+
+    renderReviews(reviews);
+    document.getElementById("plans-count").textContent = String(plans.length);
+    document.getElementById("stock-count").textContent = String(stock.length);
+  } catch (error) {
+    say(prefsStatus, error.message, true);
+  }
+}
+
+accountForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    await saveAccount({ email: accountForm.elements.email.value.trim(), first_name: accountForm.elements.first_name.value.trim() });
+    say(accountStatus, "Account saved.");
+  } catch (error) {
+    say(accountStatus, error.message, true);
+  }
+});
+
+document.getElementById("add-excluded").addEventListener("click", () => {
+  const input = prefsForm.elements.excluded_input;
+  const match = ingredients.find((i) => i.name.toLowerCase() === input.value.trim().toLowerCase());
+  if (!match) {
+    say(prefsStatus, "Pick an ingredient from the list.", true);
+    return;
+  }
+  if (!excluded.includes(match.id)) excluded.push(match.id);
+  input.value = "";
+  say(prefsStatus, "");
+  renderExcluded();
+});
+
+prefsForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const f = prefsForm.elements;
+  try {
+    await saveMyPreferences({
+      preferred_supermarket: f.supermarket.value === "" ? null : Number(f.supermarket.value),
+      budget_bd: f.budget.value === "" ? null : f.budget.value,
+      servings: Number(f.servings.value),
+      dietary_restrictions: checkedIds("diet"),
+      avalibale_tools: checkedIds("tool"),
+      excluded_ingredients: excluded,
+    });
+    say(prefsStatus, "Preferences saved. The meal planner will use them.");
+  } catch (error) {
+    say(prefsStatus, error.message, true);
+  }
+});
+
+init();

@@ -11,6 +11,8 @@ from .models import(
     SuperMarket,
     Tool,
     UserPreference,
+    RetailerInquiry,
+    SavedPlan
 )
 # Register your models here.
 class RecipeIngredientInline(admin.TabularInline):
@@ -59,3 +61,5 @@ admin.site.register(SuperMarket)
 admin.site.register(Price)
 admin.site.register(UserPreference)
 admin.site.register(StockItem)
+admin.site.register(RetailerInquiry)
+admin.site.register(SavedPlan)

@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block head %}
+<style>
+    .narrow { max-width: 40rem; }
+    #inquiry-form { display: grid; gap: 0.75rem; }
+    #inquiry-form label { display: grid; gap: 0.25rem; }
+    #inquiry-form textarea { min-height: 6rem; }
+    #status.error { color: #b00020; }
+</style>
+{% endblock head %}
+
+{% block content %}
+    <div class="narrow">
+        <h1>For retailers</h1>
+        <p>Shoppers use this site to plan a week of meals and get an exact grocery list, priced in BD for the
+           supermarket they choose. If your store's prices are not on the site yet, those shoppers cannot
+           plan their basket with you.</p>
+        <h2>What we can do together</h2>
+        <ul>
+            <li>List your products and prices so they appear in shoppers' grocery lists.</li>
+            <li>Keep prices current from a simple file (CSV) that you send, or from a feed you already have.</li>
+            <li>Tell us what you would like to see, for example promotions or local products.</li>
+        </ul>
+        <p>Send us a message and we will reply by email.</p>
+
+        <form id="inquiry-form">
+            <label>Your name <input type="text" name="name" maxlength="120" required></label>
+            <label>Store or company <input type="text" name="store_name" maxlength="120" required></label>
+            <label>Email <input type="email" name="email" required></label>
+            <label>Message (optional) <textarea name="message" maxlength="2000"></textarea></label>
+            <div><button type="submit">Contact us</button></div>
+        </form>
+        <p id="status" role="status"></p>
+    </div>
+
+    <script type="module" src="{% static 'main_app/js/retailers.js' %}"></script>
+{% endblock %}

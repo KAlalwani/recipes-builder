@@ -3,8 +3,10 @@
 
 {% block head %}
 <style>
-    #filters { display: grid; gap: 0.75rem; max-width: 32rem; margin-bottom: 1rem; }
+    #filters { display: grid; gap: 0.75rem; max-width: 36rem; margin-bottom: 1rem; }
     #filters label { display: grid; gap: 0.25rem; }
+    #filters .row { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    #filters .row label { flex: 1 1 8rem; }
     #diet-options label { display: inline-flex; gap: 0.35rem; align-items: center; margin-right: 1rem; }
     #status.error { color: #b00020; }
     #recipe-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: 1rem; margin: 1rem 0; }
@@ -14,6 +16,7 @@
     .card h3 { margin: 0.5rem 0 0.25rem; font-size: 1.05rem; }
     .card .meta { color: #555; font-size: 0.9rem; margin: 0; }
     .card .tags { margin: 0.4rem 0 0; font-size: 0.8rem; color: #2a6; }
+    .card .rating { margin: 0.3rem 0 0; font-size: 0.9rem; color: #b36b00; }
 </style>
 {% endblock head %}
 
@@ -21,19 +24,38 @@
     <h1>Recipes</h1>
 
     <form id="filters">
-        <label>Search
-            <input type="search" name="search" placeholder="e.g. chicken">
+        <label>Search names or ingredients
+            <input type="search" name="search" placeholder="e.g. chicken rice (every word must match)">
         </label>
-        <label>Meal
-            <select name="meal_type">
-                <option value="">Any</option>
-                <option value="breakfast">Breakfast</option>
-                <option value="lunch">Lunch</option>
-                <option value="dinner">Dinner</option>
-                <option value="snack">Snack</option>
-                <option value="dessert">Dessert</option>
-            </select>
+        <label>Leave out ingredients (comma separated)
+            <input type="text" name="exclude" placeholder="e.g. peanut, egg">
         </label>
+        <div class="row">
+            <label>Meal
+                <select name="meal_type">
+                    <option value="">Any</option>
+                    <option value="breakfast">Breakfast</option>
+                    <option value="lunch">Lunch</option>
+                    <option value="dinner">Dinner</option>
+                    <option value="snack">Snack</option>
+                    <option value="dessert">Dessert</option>
+                </select>
+            </label>
+            <label>Max minutes
+                <input type="number" name="max_time" min="1" placeholder="any">
+            </label>
+            <label>Max calories
+                <input type="number" name="max_calories" min="1" placeholder="any">
+            </label>
+            <label>Sort by
+                <select name="sort">
+                    <option value="title">Name</option>
+                    <option value="rating">Highest rated</option>
+                    <option value="time">Quickest</option>
+                    <option value="calories">Fewest calories</option>
+                </select>
+            </label>
+        </div>
         <fieldset>
             <legend>Diet (must match all selected)</legend>
             <div id="diet-options"></div>
@@ -81,6 +103,9 @@
                 `${capitalize(recipe.meal_type)} · ${recipe.prep_time_min} min · ${recipe.servings} servings${calories}`,
                 { className: "meta" },
             ));
+            if (recipe.review_count > 0) {
+                link.append(el("p", `\u2605 ${recipe.avg_rating} (${recipe.review_count})`, { className: "rating" }));
+            }
             if (recipe.diet_tags.length > 0) {
                 link.append(el("p", recipe.diet_tags.join(", "), { className: "tags" }));
             }
@@ -95,12 +120,17 @@
 
         async function load() {
             const myRequest = ++requestCounter;
+            const f = form.elements;
             const diets = [...form.querySelectorAll('input[name="diet"]:checked')].map((i) => i.value);
             showStatus("Loading...");
             try {
                 const result = await getRecipes({
-                    search: form.elements.search.value.trim(),
-                    meal_type: form.elements.meal_type.value,
+                    search: f.search.value.trim(),
+                    exclude: f.exclude.value.trim(),
+                    meal_type: f.meal_type.value,
+                    max_time: f.max_time.value,
+                    max_calories: f.max_calories.value,
+                    sort: f.sort.value,
                     diet: diets,
                 });
                 if (myRequest !== requestCounter) return;
@@ -130,11 +160,13 @@
             load();
         }
 
-        let searchTimer;
-        form.elements.search.addEventListener("input", () => {
-            clearTimeout(searchTimer);
-            searchTimer = setTimeout(load, 300);
-        });
+        let typingTimer;
+        for (const name of ["search", "exclude", "max_time", "max_calories"]) {
+            form.elements[name].addEventListener("input", () => {
+                clearTimeout(typingTimer);
+                typingTimer = setTimeout(load, 300);
+            });
+        }
         form.addEventListener("change", load);
         form.addEventListener("submit", (event) => event.preventDefault());
         moreButton.addEventListener("click", showMore);

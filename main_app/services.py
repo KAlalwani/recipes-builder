@@ -1,12 +1,27 @@
 import math
 import random
+import re
 from collections import Counter, defaultdict
+from copy import deepcopy
 from decimal import Decimal
 
-from .models import Recipe, StockItem, StoreProduct, UserPreference
+from .models import Recipe, Review, StockItem, StoreProduct, UserPreference
 
 # Approximation: 1 g ~ 1 ml (fine for water-like foods, rough for oils and spices).
 ML_PER = {"ml": 1, "tsp": 5, "tbsp": 15, "cup": 240}
+
+MEAL_ORDER = ["breakfast", "lunch", "dinner", "snack", "dessert"]
+DEFAULT_MEALS = ["breakfast", "lunch", "dinner"]
+SWAPPABLE = {"lunch": "dinner", "dinner": "lunch"}  # a lunch recipe can fill a dinner slot and vice versa
+
+# How a user's star rating changes how often a recipe is picked (unrated = 1.0).
+STAR_WEIGHTS = {1: 0.1, 2: 0.4, 3: 1.0, 4: 2.0, 5: 3.0}
+
+# Words that mark ingredients people can usually substitute for each other.
+SUBSTITUTE_WORDS = {
+    "oil", "rice", "lentils", "beans", "chickpeas", "chicken", "beef", "lamb", "cheese", "yogurt",
+    "milk", "sugar", "flour", "vinegar", "butter", "noodles", "fillet", "bread",
+}
 
 
 def convert(qty, from_unit, to_unit):
@@ -20,6 +35,30 @@ def convert(qty, from_unit, to_unit):
     return base if to_unit == "g" else base / ML_PER[to_unit]
 
 
+# ---------- user data ----------
+def user_stock(user):
+    """ingredient_id -> list of StockItem (with the ingredient loaded)."""
+    stock = defaultdict(list)
+    for item in StockItem.objects.filter(user=user).select_related("ingredient"):
+        stock[item.ingredient_id].append(item)
+    return stock
+
+
+def user_ratings(user):
+    """recipe_id -> stars given by this user."""
+    return {r.recipe_id: r.stars for r in Review.objects.filter(user=user)}
+
+
+def _weight(ratings, recipe_id):
+    return STAR_WEIGHTS.get(ratings.get(recipe_id), 1.0)
+
+
+def _weighted_order(candidates, ratings, rng):
+    """Random order in which highly rated recipes tend to come first (weighted shuffle)."""
+    return sorted(candidates, key=lambda r: rng.random() ** (1.0 / _weight(ratings, r.id)), reverse=True)
+
+
+# ---------- prices and grocery list ----------
 def load_prices(supermarket, estimate_missing=True):
     """ingredient_id -> list of (product, latest price BD, pack_size, pack_unit, estimated).
     The chosen store's own products win. An ingredient the store has no product for borrows other
@@ -91,6 +130,7 @@ def build_grocery_list(recipes, servings, prices, stock):
             cost = packs * price
             if best is None or cost < best["cost_bd"]:
                 best = {
+                    "ingredient_id": ing_id,
                     "ingredient": data["ingredient"].name,
                     "category": data["ingredient"].category,
                     "needed": round(need, 2),
@@ -111,11 +151,37 @@ def build_grocery_list(recipes, servings, prices, stock):
     return lines, unpriced, total
 
 
-MEAL_ORDER = ["breakfast", "lunch", "dinner", "snack", "dessert"]
-DEFAULT_MEALS = ["breakfast", "lunch", "dinner"]
-SWAPPABLE = {"lunch": "dinner", "dinner": "lunch"}  # a lunch recipe can fill a dinner slot and vice versa
+def _words(name):
+    return set(re.findall(r"[a-z]+", name.lower()))
 
 
+def annotate_similar(lines, stock):
+    """For lines still to be bought, note similar (substitutable) items the user already has."""
+    owned = defaultdict(list)
+    for items in stock.values():
+        for item in items:
+            owned[item.ingredient_id].append(item)
+    for line in lines:
+        line["similar_in_stock"] = []
+        if line["packs"] == 0 or not line["category"]:
+            continue
+        shared = _words(line["ingredient"]) & SUBSTITUTE_WORDS
+        if not shared:
+            continue
+        for ing_id, items in owned.items():
+            ingredient = items[0].ingredient
+            if ing_id == line["ingredient_id"] or ingredient.category != line["category"]:
+                continue
+            if _words(ingredient.name) & shared:
+                unit = items[0].pack_unit
+                line["similar_in_stock"].append({
+                    "ingredient": ingredient.name,
+                    "quantity": sum((i.packs * i.pack_size for i in items if i.pack_unit == unit), Decimal("0")),
+                    "unit": unit,
+                })
+
+
+# ---------- planning ----------
 def _recipe_summary(recipe):
     return {
         "id": recipe.id,
@@ -126,25 +192,44 @@ def _recipe_summary(recipe):
     }
 
 
+def _day_calories(meals):
+    kcal = [m["recipe"]["calories_per_serving"] for m in meals if m["recipe"]]
+    return sum(kcal) if kcal and all(k is not None for k in kcal) else None
+
+
+def _build_notes(missing, lines):
+    notes = []
+    if missing:
+        what = ", ".join(f"{slot} x{count}" for slot, count in missing.items())
+        notes.append(f"No recipe found for: {what}. Try a bigger budget, fewer filters, or allow recipes "
+                     "with missing prices.")
+    estimated = sum(1 for line in lines if line["estimated"])
+    if estimated:
+        notes.append(f"{estimated} grocery item(s) are priced from other stores, so the total is approximate.")
+    return notes
+
+
 def generate_plan(*, supermarket, servings=1, days=1, meal_types=None, budget_bd=None,
                   diet_tag_ids=(), excluded_ingredient_ids=(), tool_ids=None,
-                  stock=None, seed=None, allow_unpriced=False, estimate_missing=True):
+                  stock=None, ratings=None, seed=None, allow_unpriced=False, estimate_missing=True):
     """Plan `days` days with one recipe per chosen meal type per day, plus one grocery list.
 
     - Recipes match the slot's meal type (lunch and dinner recipes can swap). Least-used recipes are
       preferred, so a recipe repeats only when there are not enough different ones.
+    - ratings (recipe id -> stars) make liked recipes more likely and disliked ones less likely.
     - budget_bd is for the whole plan (grocery list rounded up to whole packs, minus stock).
     - estimate_missing: ingredients without a price at this store use other stores' prices, flagged.
     - allow_unpriced: allow recipes that contain ingredients with no price anywhere.
     - tool_ids=None means no tool filtering. stock: ingredient_id -> list of StockItem.
     """
     rng = random.Random(seed)
-    stock = stock or {}
+    stock, ratings = stock or {}, ratings or {}
     prices = load_prices(supermarket, estimate_missing)
     slots = [m for m in MEAL_ORDER if m in (meal_types or DEFAULT_MEALS)]
 
-    candidates = list(candidate_recipes(diet_tag_ids, excluded_ingredient_ids, tool_ids, None))
-    rng.shuffle(candidates)
+    candidates = _weighted_order(
+        list(candidate_recipes(diet_tag_ids, excluded_ingredient_ids, tool_ids, None)), ratings, rng
+    )
 
     used = Counter()  # recipe id -> times used so far
     chosen = []  # every recipe used, repeats included (drives the grocery list)
@@ -158,7 +243,8 @@ def generate_plan(*, supermarket, servings=1, days=1, meal_types=None, budget_bd
         for slot in slots:
             pool = ([r for r in candidates if r.meal_type == slot]
                     + [r for r in candidates if r.meal_type == SWAPPABLE.get(slot)])
-            pool.sort(key=lambda r: (r.id in today, used[r.id]))  # stable: random order breaks ties
+            # stable sort: avoid same-day repeats, then prefer the least used (liked recipes repeat sooner)
+            pool.sort(key=lambda r: (r.id in today, used[r.id] / _weight(ratings, r.id)))
             picked = None
             for recipe in pool:
                 lines, unpriced, total = build_grocery_list(chosen + [recipe], servings, prices, stock)
@@ -176,39 +262,76 @@ def generate_plan(*, supermarket, servings=1, days=1, meal_types=None, budget_bd
                 missing[slot] += 1
             meals.append({"slot": slot, "recipe": _recipe_summary(picked) if picked else None})
 
-        kcal = [m["recipe"]["calories_per_serving"] for m in meals if m["recipe"]]
-        schedule.append({
-            "day": day_number,
-            "calories_per_serving": sum(kcal) if kcal and all(k is not None for k in kcal) else None,
-            "meals": meals,
-        })
+        schedule.append({"day": day_number, "calories_per_serving": _day_calories(meals), "meals": meals})
 
     lines, unpriced, total = result
-    notes = []
-    if missing:
-        what = ", ".join(f"{slot} x{count}" for slot, count in missing.items())
-        notes.append(f"No recipe found for: {what}. Try a bigger budget, fewer filters, or allow recipes "
-                     "with missing prices.")
-    estimated = sum(1 for line in lines if line["estimated"])
-    if estimated:
-        notes.append(f"{estimated} grocery item(s) are priced from other stores, so the total is approximate.")
+    annotate_similar(lines, stock)
     return {
         "days": schedule,
         "grocery_list": lines,
         "unpriced": unpriced,
         "total_cost_bd": total,
         "budget_bd": budget_bd,
-        "notes": notes,
+        "notes": _build_notes(missing, lines),
     }
+
+
+def swap_recipe(*, plan, day, slot, supermarket, servings=1, budget_bd=None, diet_tag_ids=(),
+                excluded_ingredient_ids=(), tool_ids=None, stock=None, ratings=None, seed=None,
+                allow_unpriced=False, estimate_missing=True):
+    """Replace the recipe in one slot of an existing plan with a different one.
+    Returns the updated plan (grocery list recalculated), or None if no other recipe fits."""
+    rng = random.Random(seed)
+    stock, ratings = stock or {}, ratings or {}
+    prices = load_prices(supermarket, estimate_missing)
+
+    plan = deepcopy(plan)
+    target_day = next((d for d in plan["days"] if d["day"] == day), None)
+    target = next((m for m in target_day["meals"] if m["slot"] == slot), None) if target_day else None
+    if target is None:
+        raise ValueError("That meal is not in the plan.")
+    current_id = target["recipe"]["id"] if target["recipe"] else None
+
+    ids = {m["recipe"]["id"] for d in plan["days"] for m in d["meals"] if m["recipe"]}
+    known = {r.id: r for r in Recipe.objects.filter(id__in=ids).prefetch_related("recipe_ingredients__ingredient")}
+    kept = [known[m["recipe"]["id"]] for d in plan["days"] for m in d["meals"]
+            if m["recipe"] and m is not target and m["recipe"]["id"] in known]
+    in_plan = Counter(r.id for r in kept)
+    same_day = {m["recipe"]["id"] for m in target_day["meals"] if m["recipe"] and m is not target}
+
+    candidates = _weighted_order(
+        list(candidate_recipes(diet_tag_ids, excluded_ingredient_ids, tool_ids, None)), ratings, rng
+    )
+    pool = ([r for r in candidates if r.meal_type == slot]
+            + [r for r in candidates if r.meal_type == SWAPPABLE.get(slot)])
+    pool = [r for r in pool if r.id != current_id]
+    pool.sort(key=lambda r: (r.id in same_day, in_plan[r.id] / _weight(ratings, r.id)))
+
+    for recipe in pool:
+        lines, unpriced, total = build_grocery_list(kept + [recipe], servings, prices, stock)
+        if unpriced and not allow_unpriced:
+            continue
+        if budget_bd is not None and total > budget_bd:
+            continue
+        annotate_similar(lines, stock)
+        target["recipe"] = _recipe_summary(recipe)
+        target_day["calories_per_serving"] = _day_calories(target_day["meals"])
+        missing = Counter(m["slot"] for d in plan["days"] for m in d["meals"] if m["recipe"] is None)
+        plan.update({
+            "grocery_list": lines,
+            "unpriced": unpriced,
+            "total_cost_bd": total,
+            "budget_bd": budget_bd,
+            "notes": _build_notes(missing, lines),
+        })
+        return plan
+    return None
 
 
 def plan_for_user(user, days=1, meal_types=None, seed=None, allow_unpriced=False):
     pref = UserPreference.objects.get(user=user)
     if pref.preferred_supermarket is None:
         raise ValueError("Choose a preferred supermarket first.")
-    stock = defaultdict(list)
-    for item in StockItem.objects.filter(user=user):
-        stock[item.ingredient_id].append(item)
     return generate_plan(
         supermarket=pref.preferred_supermarket,
         servings=pref.servings,
@@ -218,7 +341,8 @@ def plan_for_user(user, days=1, meal_types=None, seed=None, allow_unpriced=False
         diet_tag_ids=[d.id for d in pref.dietary_restrictions.all()],
         excluded_ingredient_ids=[i.id for i in pref.excluded_ingredients.all()],
         tool_ids=[t.id for t in pref.avalibale_tools.all()] or None,
-        stock=stock,
+        stock=user_stock(user),
+        ratings=user_ratings(user),
         seed=seed,
         allow_unpriced=allow_unpriced,
     )

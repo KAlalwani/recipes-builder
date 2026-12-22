@@ -47,3 +47,10 @@ def plans(request):
 def plan_detail(request, plan_id):
     get_object_or_404(SavedPlan, pk=plan_id, user=request.user)
     return render(request, 'plan_detail.html', {'plan_id': plan_id})
+
+@login_required
+def profile(request):
+    return render(request, 'profile.html')
+
+def retailers(request):
+    return render(request, 'retailers.html')

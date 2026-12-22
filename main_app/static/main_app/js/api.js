@@ -17,8 +17,17 @@ async function request(path, { method = "GET", body } = {}) {
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!response.ok) {
-    const detail = await response.text();
-    throw new Error(`${method} ${path} failed (${response.status}): ${detail}`);
+    const text = await response.text();
+    let message = `Request failed (${response.status})`;
+    try {
+      const data = JSON.parse(text);
+      message = data.detail ?? Object.values(data).flat().join(" ") ?? message;
+    } catch {
+      // not JSON (for example a server error page): keep the generic message
+    }
+    const error = new Error(message);
+    error.status = response.status;
+    throw error;
   }
   return response.status === 204 ? null : response.json();
 }
@@ -67,3 +76,19 @@ export const getSavedPlan = (id) => request(`/plans/${id}/`);
 export const savePlan = (data) => request("/plans/", { method: "POST", body: data });
 export const renameSavedPlan = (id, name) => request(`/plans/${id}/`, { method: "PATCH", body: { name } });
 export const deleteSavedPlan = (id) => request(`/plans/${id}/`, { method: "DELETE" });
+
+// ----- Plan changes, reviews, account, retailers -----
+// options: the same filters used for generatePlan, plus { plan, day, slot }
+export const swapRecipe = (options) => request("/plan/swap/", { method: "POST", body: options });
+export const updateSavedPlan = (id, data) => request(`/plans/${id}/`, { method: "PATCH", body: data });
+
+// params: { recipe: 5 } for a recipe's reviews, { mine: 1 } for your own
+export const getReviews = (params) => request(`/reviews/${toQuery(params)}`);
+// data: { recipe, stars, comment }. Posting again for the same recipe updates your review.
+export const saveReview = (data) => request("/reviews/", { method: "POST", body: data });
+export const deleteReview = (id) => request(`/reviews/${id}/`, { method: "DELETE" });
+
+export const getAccount = () => request("/me/account/");
+export const saveAccount = (data) => request("/me/account/", { method: "PATCH", body: data });
+
+export const sendRetailerInquiry = (data) => request("/retailer-inquiries/", { method: "POST", body: data });

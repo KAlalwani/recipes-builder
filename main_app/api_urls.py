@@ -13,9 +13,13 @@ router.register("store-products", views.StoreProductViewSet, basename="storeprod
 router.register("prices", views.PriceViewSet, basename="price")
 router.register("stock", views.StockItemViewSet, basename="stockitem")
 router.register("plans", views.SavedPlanViewSet, basename="savedplan")
+router.register("reviews", views.ReviewViewSet, basename="review")
 
 urlpatterns = [
     path("plan/", views.PlanView.as_view(), name="plan"),
+    path("plan/swap/", views.SwapView.as_view(), name="plan-swap"),
     path("me/preferences/", views.MyPreferenceView.as_view(), name="my-preferences"),
+    path("me/account/", views.MyAccountView.as_view(), name="my-account"),
+    path("retailer-inquiries/", views.RetailerInquiryView.as_view(), name="retailer-inquiry"),
     path("", include(router.urls)),
 ]

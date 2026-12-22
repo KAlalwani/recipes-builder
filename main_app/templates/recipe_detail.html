@@ -2,25 +2,33 @@
 {% load static %}
 
 {% block head %}
+<link rel="stylesheet" href="{% static 'main_app/css/plan.css' %}">
 <style>
     #recipe img.photo { max-width: 100%; width: 28rem; border-radius: 6px; }
     #recipe .meta { color: #555; }
     #recipe .tags { color: #2a6; }
     #status.error { color: #b00020; }
     #servings-input { width: 4rem; }
+    #reviews { margin-top: 2rem; }
+    .review { border-top: 1px solid #ddd; padding: 0.5rem 0; }
+    .stars { color: #b36b00; }
+    #review-form { display: grid; gap: 0.5rem; max-width: 30rem; margin: 0.75rem 0; }
+    #review-form textarea { min-height: 5rem; }
 </style>
 {% endblock head %}
 
 {% block content %}
-    <p><a href="/recipes/">&larr; All recipes</a></p>
+    <p class="no-print"><a href="/recipes/">&larr; All recipes</a></p>
     <p id="status" role="status"></p>
-    <article id="recipe" data-id="{{ recipe_id }}"></article>
+    <article id="recipe" data-id="{{ recipe_id }}" data-auth="{{ user.is_authenticated|yesno:'true,false' }}"></article>
 
     <script type="module">
-        import { getRecipe } from "{% static 'main_app/js/api.js' %}";
+        import { getRecipe, getReviews, saveReview, deleteReview } from "{% static 'main_app/js/api.js' %}";
 
         const root = document.getElementById("recipe");
         const statusEl = document.getElementById("status");
+        const loggedIn = root.dataset.auth === "true";
+        const recipeId = Number(root.dataset.id);
 
         // Build DOM with textContent (never innerHTML).
         const el = (tag, text, props = {}) => {
@@ -30,6 +38,7 @@
         };
         const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
         const fmt = (n) => String(Number(Number(n).toFixed(2)));
+        const stars = (n) => "\u2605".repeat(n) + "\u2606".repeat(5 - n);
 
         function ingredientText(item, factor) {
             const quantity = fmt(item.quantity * factor);
@@ -42,6 +51,9 @@
             root.replaceChildren();
 
             root.append(el("h1", recipe.title));
+            const print = el("button", "Print recipe", { type: "button", className: "no-print" });
+            print.addEventListener("click", () => window.print());
+            root.append(print);
             if (recipe.image_url) {
                 root.append(el("img", undefined, { src: recipe.image_url, alt: recipe.title, className: "photo" }));
             }
@@ -61,7 +73,6 @@
                 .map(([label, value]) => `${label} ${fmt(value)} g`);
             if (facts.length > 0) root.append(el("p", `Per serving: ${facts.join(" · ")}`, { className: "meta" }));
 
-            // Ingredients, scalable by servings
             root.append(el("h2", "Ingredients"));
             const servingsLabel = el("label", "Servings: ");
             const servingsInput = el("input", undefined, {
@@ -88,11 +99,79 @@
                 for (const step of recipe.steps) steps.append(el("li", step.text));
                 root.append(steps);
             }
+
+            root.append(el("section", undefined, { id: "reviews", className: "no-print" }));
+            loadReviews();
+        }
+
+        async function loadReviews() {
+            const section = document.getElementById("reviews");
+            try {
+                const reviews = await getReviews({ recipe: recipeId });
+                section.replaceChildren(el("h2", "Ratings and comments"));
+
+                if (reviews.length === 0) {
+                    section.append(el("p", "No ratings yet."));
+                } else {
+                    const average = reviews.reduce((sum, r) => sum + r.stars, 0) / reviews.length;
+                    section.append(el("p", `\u2605 ${average.toFixed(1)} from ${reviews.length} rating${reviews.length === 1 ? "" : "s"}`));
+                }
+
+                const mine = reviews.find((r) => r.mine);
+                if (loggedIn) {
+                    section.append(reviewForm(mine));
+                } else {
+                    const prompt = el("p", "Log in to rate this recipe. ");
+                    prompt.append(el("a", "Log in", { href: "/auth/login/" }));
+                    section.append(prompt);
+                }
+
+                for (const review of reviews) {
+                    const item = el("div", undefined, { className: "review" });
+                    item.append(el("span", stars(review.stars), { className: "stars" }),
+                                ` ${review.username}${review.mine ? " (you)" : ""} · ${new Date(review.updated_at).toLocaleDateString()}`);
+                    if (review.comment) item.append(el("p", review.comment));
+                    section.append(item);
+                }
+            } catch (error) {
+                section.replaceChildren(el("p", error.message, { className: "error" }));
+            }
+        }
+
+        function reviewForm(mine) {
+            const form = el("form", undefined, { id: "review-form" });
+            form.append(el("strong", mine ? "Your rating" : "Rate this recipe"));
+            const select = el("select", undefined, { name: "stars", ariaLabel: "Stars" });
+            for (let n = 5; n >= 1; n--) select.append(el("option", `${stars(n)} (${n})`, { value: n }));
+            select.value = mine ? mine.stars : 5;
+            const comment = el("textarea", undefined, { name: "comment", maxLength: 1000, placeholder: "Comment (optional)" });
+            comment.value = mine ? mine.comment : "";
+            const save = el("button", mine ? "Update rating" : "Save rating", { type: "submit" });
+            form.append(select, comment, save);
+            form.append(el("small", "Your ratings affect your meal plans: 4-5 stars make a recipe show up more often, 1-2 stars less often."));
+            if (mine) {
+                const remove = el("button", "Delete my rating", { type: "button" });
+                remove.addEventListener("click", async () => {
+                    try { await deleteReview(mine.id); await loadReviews(); } catch (error) { statusEl.textContent = error.message; statusEl.className = "error"; }
+                });
+                form.append(remove);
+            }
+            form.addEventListener("submit", async (event) => {
+                event.preventDefault();
+                try {
+                    await saveReview({ recipe: recipeId, stars: Number(select.value), comment: comment.value.trim() });
+                    await loadReviews();
+                } catch (error) {
+                    statusEl.textContent = error.message;
+                    statusEl.className = "error";
+                }
+            });
+            return form;
         }
 
         async function init() {
             try {
-                render(await getRecipe(Number(root.dataset.id)));
+                render(await getRecipe(recipeId));
             } catch (error) {
                 statusEl.textContent = error.message;
                 statusEl.className = "error";

@@ -1,14 +1,35 @@
-// Draws a meal plan (days + grocery list) into a container. Used by the dashboard and saved plans.
+// Draws a meal plan (days + grocery list) into a container.
+// options: { onSwap(day, slot), state, onStateChange(state) }
+//   state = { checked: Set of ingredient names, removed: Set of ingredient names }
 import { el, capitalize, bd } from "./dom.js";
 
-export function renderPlan(plan, container) {
+export const emptyState = () => ({ checked: new Set(), removed: new Set() });
+export const stateFromJson = (json = {}) => ({
+  checked: new Set(json.checked ?? []),
+  removed: new Set(json.removed ?? []),
+});
+export const stateToJson = (state) => ({ checked: [...state.checked], removed: [...state.removed] });
+
+// Total of the lines still on the list, in whole fils to avoid floating point drift.
+export function groceryTotal(plan, state = emptyState()) {
+  const fils = plan.grocery_list
+    .filter((line) => !state.removed.has(line.ingredient))
+    .reduce((sum, line) => sum + Math.round(Number(line.cost_bd) * 1000), 0);
+  return fils / 1000;
+}
+
+export function renderPlan(plan, container, options = {}) {
+  const { onSwap = null, state = emptyState(), onStateChange = () => {} } = options;
+  const redraw = () => renderPlan(plan, container, options);
   container.replaceChildren();
 
   for (const note of plan.notes ?? []) container.append(el("p", note, { className: "note" }));
 
-  container.append(el("h2", "Meal plan"));
+  // ----- days -----
+  const days = el("div", undefined, { className: "plan-days" });
+  days.append(el("h2", "Meal plan"));
   for (const day of plan.days) {
-    container.append(el("h3", `Day ${day.day}`));
+    days.append(el("h3", `Day ${day.day}`));
     const list = el("ul");
     for (const meal of day.meals) {
       const item = el("li");
@@ -19,39 +40,99 @@ export function renderPlan(plan, container) {
       } else {
         item.append("no recipe found");
       }
+      if (onSwap) {
+        const swap = el("button", meal.recipe ? "Different recipe" : "Try to find one", {
+          type: "button", className: "swap no-print",
+        });
+        swap.addEventListener("click", async () => {
+          swap.disabled = true;
+          await onSwap(day.day, meal.slot);
+          swap.disabled = false;
+        });
+        item.append(" ", swap);
+      }
       list.append(item);
     }
-    container.append(list);
+    days.append(list);
     if (day.calories_per_serving) {
-      container.append(el("p", `About ${day.calories_per_serving} kcal per person this day`, { className: "meta" }));
+      days.append(el("p", `About ${day.calories_per_serving} kcal per person this day`, { className: "meta" }));
     }
   }
+  container.append(days);
+
+  // ----- grocery list -----
+  const grocery = el("div", undefined, { className: "grocery" });
+  const visible = plan.grocery_list.filter((line) => !state.removed.has(line.ingredient));
+  const removed = plan.grocery_list.filter((line) => state.removed.has(line.ingredient));
 
   if (plan.grocery_list.length > 0) {
-    container.append(el("h2", "Grocery list"));
+    grocery.append(el("h2", "Grocery list"));
     const table = el("table");
     const head = el("tr");
-    for (const h of ["Ingredient", "Product", "Packs to buy", "Cost (BD)"]) head.append(el("th", h));
+    for (const h of ["Got it", "Ingredient", "Product", "Packs to buy", "Cost (BD)"]) head.append(el("th", h));
     table.append(head);
-    for (const line of plan.grocery_list) {
-      const product = line.estimated ? `${line.product} (estimate from ${line.store})` : line.product;
-      const row = el("tr");
+
+    for (const line of visible) {
+      const box = el("input", undefined, {
+        type: "checkbox", checked: state.checked.has(line.ingredient), ariaLabel: `Got ${line.ingredient}`,
+      });
+      const row = el("tr", undefined, { className: box.checked ? "done" : "" });
+      box.addEventListener("change", () => {
+        if (box.checked) state.checked.add(line.ingredient);
+        else state.checked.delete(line.ingredient);
+        row.className = box.checked ? "done" : "";
+        onStateChange(state);
+      });
+      const boxCell = el("td");
+      boxCell.append(box);
+
+      const productCell = el("td", line.estimated ? `${line.product} (estimate from ${line.store})` : line.product);
+      for (const similar of line.similar_in_stock ?? []) {
+        const note = el("div", undefined, { className: "similar" });
+        note.append(`You already have ${similar.ingredient} (${Number(similar.quantity)} ${similar.unit}), `
+                    + "so you may not need to buy this. ");
+        const skip = el("button", "Remove from list", { type: "button", className: "no-print" });
+        skip.addEventListener("click", () => {
+          state.removed.add(line.ingredient);
+          onStateChange(state);
+          redraw();
+        });
+        note.append(skip);
+        productCell.append(note);
+      }
+
       row.append(
+        boxCell,
         el("td", line.ingredient),
-        el("td", product),
+        productCell,
         el("td", line.packs === 0 ? "In stock" : String(line.packs)),
         el("td", bd(line.cost_bd)),
       );
       table.append(row);
     }
-    container.append(table);
+    grocery.append(table);
 
-    let total = `Total: BD ${bd(plan.total_cost_bd)}`;
+    let total = `Total: BD ${bd(groceryTotal(plan, state))}`;
     if (plan.budget_bd !== null && plan.budget_bd !== undefined) total += ` (budget: BD ${bd(plan.budget_bd)})`;
-    container.append(el("p", total, { className: "total" }));
-  }
+    if (removed.length > 0) total += ` (without ${removed.length} removed item${removed.length === 1 ? "" : "s"})`;
+    grocery.append(el("p", total, { className: "total" }));
 
-  if (plan.unpriced.length > 0) {
-    container.append(el("p", `No price available for: ${plan.unpriced.join(", ")}`));
+    if (removed.length > 0) {
+      const box = el("p", "Removed from your list: ", { className: "removed no-print" });
+      for (const line of removed) {
+        const restore = el("button", `${line.ingredient} (restore)`, { type: "button" });
+        restore.addEventListener("click", () => {
+          state.removed.delete(line.ingredient);
+          onStateChange(state);
+          redraw();
+        });
+        box.append(restore, " ");
+      }
+      grocery.append(box);
+    }
   }
+  if (plan.unpriced.length > 0) {
+    grocery.append(el("p", `No price available for: ${plan.unpriced.join(", ")}`));
+  }
+  container.append(grocery);
 }

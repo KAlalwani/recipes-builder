@@ -1,16 +1,22 @@
 import {
-  getSupermarkets, getDietTags, getTools, getMyPreferences, saveMyPreferences, generatePlan, savePlan,
+  getSupermarkets, getDietTags, getTools, getMyPreferences, saveMyPreferences, generatePlan, savePlan, swapRecipe,
 } from "./api.js";
 import { el } from "./dom.js";
-import { renderPlan } from "./plan_view.js";
+import { emptyState, renderPlan, stateToJson } from "./plan_view.js";
+import { printMode, renderRecipeSheets } from "./print.js";
 
 const form = document.getElementById("plan-form");
 const statusEl = document.getElementById("status");
 const resultEl = document.getElementById("plan-result");
+const sheetsEl = document.getElementById("recipe-sheets");
 const saveArea = document.getElementById("save-area");
+const actions = document.getElementById("plan-actions");
 const saveMessage = document.getElementById("save-message");
+
 let lastPlan = null;
 let lastRequest = null;
+let listState = emptyState();
+let excludedIds = []; // ingredients the user never wants, from their saved preferences
 
 function showStatus(message, isError = false) {
   statusEl.textContent = message;
@@ -47,10 +53,27 @@ function readForm() {
     meal_types: checkedValues("meal"),
     budget_bd: f.budget.value === "" ? null : f.budget.value,
     diet_tag_ids: checkedIds("diet"),
+    excluded_ingredient_ids: excludedIds,
     tool_ids: tools.length ? tools : null, // null = no tool filtering
     estimate_missing: f.estimate_missing.checked,
     allow_unpriced: f.allow_unpriced.checked,
   };
+}
+
+function draw() {
+  renderPlan(lastPlan, resultEl, { onSwap: handleSwap, state: listState });
+}
+
+async function handleSwap(day, slot) {
+  try {
+    showStatus("Finding another recipe...");
+    lastPlan = await swapRecipe({ ...lastRequest, plan: lastPlan, day, slot });
+    draw();
+    sheetsEl.replaceChildren(); // recipe sheets are rebuilt when printing
+    showStatus("");
+  } catch (error) {
+    showStatus(error.message, true);
+  }
 }
 
 async function init() {
@@ -69,6 +92,7 @@ async function init() {
     if (prefs.budget_bd) form.elements.budget.value = prefs.budget_bd;
     setChecked("diet", prefs.dietary_restrictions);
     setChecked("tool", prefs.avalibale_tools);
+    excludedIds = prefs.excluded_ingredients ?? [];
   } catch (error) {
     showStatus(error.message, true);
   }
@@ -87,8 +111,11 @@ form.addEventListener("submit", async (event) => {
   try {
     lastPlan = await generatePlan(request);
     lastRequest = request;
-    renderPlan(lastPlan, resultEl);
+    listState = emptyState();
+    draw();
+    sheetsEl.replaceChildren();
     saveArea.hidden = false;
+    actions.hidden = false;
     saveMessage.replaceChildren();
     showStatus("");
   } catch (error) {
@@ -124,8 +151,20 @@ document.getElementById("save-plan").addEventListener("click", async () => {
       days: lastRequest.days,
       meal_types: lastRequest.meal_types,
       plan: lastPlan,
+      filters: lastRequest,
+      list_state: stateToJson(listState),
     });
     saveMessage.replaceChildren("Saved. ", el("a", "Open it in My plans", { href: `/plans/${saved.id}/` }));
+  } catch (error) {
+    showStatus(error.message, true);
+  }
+});
+
+document.getElementById("print-list").addEventListener("click", () => printMode("list"));
+document.getElementById("print-recipes").addEventListener("click", async () => {
+  try {
+    await renderRecipeSheets(lastPlan, lastRequest.servings, sheetsEl);
+    printMode("recipes");
   } catch (error) {
     showStatus(error.message, true);
   }

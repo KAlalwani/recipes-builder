@@ -1,3 +1,4 @@
+from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from .models import (
@@ -8,6 +9,8 @@ from .models import (
     Recipe,
     RecipeIngredient,
     RecipeStep,
+    RetailerInquiry,
+    Review,
     SavedPlan,
     StockItem,
     StoreProduct,
@@ -55,14 +58,40 @@ class RecipeSerializer(serializers.ModelSerializer):
     required_tools = serializers.SlugRelatedField(many=True, read_only=True, slug_field="name")
     ingredients = RecipeIngredientSerializer(source="recipe_ingredients", many=True, read_only=True)
     steps = RecipeStepSerializer(many=True, read_only=True)
+    avg_rating = serializers.SerializerMethodField()
+    review_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Recipe
         fields = [
             "id", "title", "source", "image_url", "meal_type", "servings",
             "prep_time_min", "calories_per_serving", "nutrition",
-            "diet_tags", "required_tools", "ingredients", "steps",
+            "diet_tags", "required_tools", "avg_rating", "review_count", "ingredients", "steps",
         ]
+
+    def get_avg_rating(self, obj):
+        value = getattr(obj, "avg_rating", None)
+        return round(value, 1) if value is not None else None
+
+    def get_review_count(self, obj):
+        return getattr(obj, "review_count", None) or 0
+
+
+class ReviewSerializer(serializers.ModelSerializer):
+    username = serializers.CharField(source="user.username", read_only=True)
+    recipe_title = serializers.CharField(source="recipe.title", read_only=True)
+    mine = serializers.SerializerMethodField()
+    stars = serializers.IntegerField(min_value=1, max_value=5)
+    comment = serializers.CharField(max_length=1000, allow_blank=True, required=False)
+
+    class Meta:
+        model = Review
+        fields = ["id", "recipe", "recipe_title", "username", "mine", "stars", "comment", "created_at", "updated_at"]
+        read_only_fields = ["created_at", "updated_at"]
+
+    def get_mine(self, obj):
+        request = self.context.get("request")
+        return bool(request and request.user.is_authenticated and obj.user_id == request.user.id)
 
 
 class SuperMarketSerializer(serializers.ModelSerializer):
@@ -101,6 +130,13 @@ class UserPreferenceSerializer(serializers.ModelSerializer):
         ]
 
 
+class AccountSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = get_user_model()
+        fields = ["username", "email", "first_name", "date_joined"]
+        read_only_fields = ["username", "date_joined"]
+
+
 class StockItemSerializer(serializers.ModelSerializer):
     ingredient_name = serializers.CharField(source="ingredient.name", read_only=True)
 
@@ -126,11 +162,28 @@ class PlanRequestSerializer(serializers.Serializer):
     seed = serializers.IntegerField(required=False, allow_null=True)
     allow_unpriced = serializers.BooleanField(default=False)
     estimate_missing = serializers.BooleanField(default=True)
+    use_stock = serializers.BooleanField(default=True)
 
     def validate(self, data):
         if not data["use_preferences"] and "supermarket" not in data:
             raise serializers.ValidationError({"supermarket": "Required unless use_preferences is true."})
         return data
+
+
+def _check_plan(value):
+    if not isinstance(value, dict) or "days" not in value or "grocery_list" not in value:
+        raise serializers.ValidationError("Not a meal plan.")
+    return value
+
+
+class SwapRequestSerializer(PlanRequestSerializer):
+    """The same filters used to make the plan, plus the plan and the meal to replace."""
+    plan = serializers.DictField()
+    day = serializers.IntegerField(min_value=1)
+    slot = serializers.ChoiceField(choices=Meal.choices)
+
+    def validate_plan(self, value):
+        return _check_plan(value)
 
 
 class SavedPlanListSerializer(serializers.ModelSerializer):
@@ -146,12 +199,16 @@ class SavedPlanListSerializer(serializers.ModelSerializer):
 
 
 class SavedPlanSerializer(SavedPlanListSerializer):
-    """Full plan (days and grocery list) as it was when saved."""
+    """Full plan as saved, the filters used to make it (for swapping) and the tick-off state."""
 
     class Meta(SavedPlanListSerializer.Meta):
-        fields = SavedPlanListSerializer.Meta.fields + ["plan"]
+        fields = SavedPlanListSerializer.Meta.fields + ["plan", "filters", "list_state"]
 
     def validate_plan(self, value):
-        if not isinstance(value, dict) or "days" not in value or "grocery_list" not in value:
-            raise serializers.ValidationError("Not a meal plan.")
-        return value
+        return _check_plan(value)
+
+
+class RetailerInquirySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = RetailerInquiry
+        fields = ["name", "store_name", "email", "message"]

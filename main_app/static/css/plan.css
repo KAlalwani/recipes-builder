@@ -1,0 +1,28 @@
+/* Meal plans, checklists, recipe sheets and printing */
+[hidden] { display: none !important; }  /* so display:flex rules don't override the hidden attribute */
+.plan-actions { margin: 0.75rem 0; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.plan-days ul { padding-left: 1.2rem; }
+.plan-days .meta, .meta { color: #555; }
+button.swap { margin-left: 0.4rem; font-size: 0.8rem; }
+.note { background: #fff8e1; padding: 0.5rem 0.75rem; border-radius: 4px; }
+.grocery table { border-collapse: collapse; margin: 0.5rem 0; }
+.grocery th, .grocery td { border: 1px solid #ccc; padding: 0.35rem 0.6rem; text-align: left; vertical-align: top; }
+.grocery tr.done td { text-decoration: line-through; color: #777; }
+.grocery tr.done td:first-child { text-decoration: none; }
+.grocery .total { font-weight: bold; }
+.similar { font-size: 0.85rem; color: #8a5a00; margin-top: 0.3rem; text-decoration: none; }
+.removed button { font-size: 0.8rem; }
+#recipe-sheets { display: none; }
+.sheet { margin-bottom: 2rem; }
+
+@media print {
+  nav, form, button, details, .no-print, #save-area, .plan-actions, .swap { display: none !important; }
+  body { font-size: 12pt; }
+  .grocery th:first-child, .grocery td:first-child { display: table-cell; }
+  .grocery input[type="checkbox"] { display: inline-block !important; }
+  .grocery tr.done td { text-decoration: none; color: inherit; }
+  body.print-list .plan-days, body.print-list .note, body.print-list #recipe-sheets { display: none !important; }
+  body.print-recipes .plan-days, body.print-recipes .grocery, body.print-recipes .note { display: none !important; }
+  body.print-recipes #recipe-sheets { display: block !important; }
+  .sheet { page-break-after: always; }
+}

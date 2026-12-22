@@ -1,4 +1,67 @@
 {% extends 'base.html' %}
+
+{% block head %}
+<style>
+    .hero { max-width: 44rem; margin: 1.5rem 0; }
+    .hero h1 { font-size: 2rem; margin-bottom: 0.5rem; }
+    .lead { font-size: 1.15rem; color: #333; }
+    .cta-row { display: flex; gap: 0.75rem; flex-wrap: wrap; margin: 1rem 0; }
+    a.button { display: inline-block; padding: 0.6rem 1.1rem; border-radius: 6px; border: 1px solid #2a6; text-decoration: none; }
+    a.button.primary { background: #2a6; color: #fff; }
+    .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 1rem; margin: 1.5rem 0; max-width: 60rem; }
+    .features div { border: 1px solid #ddd; border-radius: 6px; padding: 0.75rem 1rem; }
+    .audience { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; max-width: 60rem; }
+    .audience section { border: 1px solid #ddd; border-radius: 6px; padding: 1rem; }
+</style>
+{% endblock head %}
+
 {% block content %}
-    <h1>Homepage</h1>
+    <div class="hero">
+        <h1>Plan your meals. Know your grocery bill.</h1>
+        <p class="lead">Tell us what you eat, how much you want to spend and which supermarket you use.
+           We build a meal plan with recipes, then turn it into one grocery list with prices in BD, minus
+           what you already have at home. Gulf and Arabic dishes included.</p>
+        <div class="cta-row">
+            {% if user.is_authenticated %}
+                <a class="button primary" href="/dashboard">Plan my meals</a>
+            {% else %}
+                <a class="button primary" href="/signup">Sign up free</a>
+                <a class="button" href="/auth/login/">Log in</a>
+            {% endif %}
+            <a class="button" href="/recipes/">Browse recipes</a>
+        </div>
+    </div>
+
+    <div class="features">
+        <div><h3>Fits your diet and budget</h3>
+             <p>Choose your meals, number of days, dietary needs and a budget for the whole plan.</p></div>
+        <div><h3>One grocery list</h3>
+             <p>Ingredients are combined across recipes, rounded to real pack sizes and priced for your store.
+                Tick items off as you shop, or print the list.</p></div>
+        <div><h3>Uses what you have</h3>
+             <p>Track your stock and skip what is already in your kitchen. We even point out when you have a
+                similar ingredient.</p></div>
+        <div><h3>Learns your taste</h3>
+             <p>Don't like a recipe? Swap it for another. Your ratings make favourites show up more often.</p></div>
+    </div>
+
+    <h2>Who is it for?</h2>
+    <div class="audience">
+        <section>
+            <h3>Home cooks and families</h3>
+            <p>Stop guessing what to cook and what it will cost. Create a free account, set your preferences
+               once, and get a plan in seconds.</p>
+            {% if user.is_authenticated %}
+                <a class="button primary" href="/dashboard">Go to my dashboard</a>
+            {% else %}
+                <a class="button primary" href="/signup">Create a free account</a>
+            {% endif %}
+        </section>
+        <section>
+            <h3>Retailers and supermarkets</h3>
+            <p>Shoppers plan their baskets here. Get your products and prices in front of them by sharing a
+               price list with us.</p>
+            <a class="button" href="/retailers/">Talk to us</a>
+        </section>
+    </div>
 {% endblock %}
