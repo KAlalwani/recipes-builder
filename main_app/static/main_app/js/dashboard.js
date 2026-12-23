@@ -1,22 +1,12 @@
 import {
-  getSupermarkets, getDietTags, getTools, getIngredients, getMyPreferences, saveMyPreferences, generatePlan, savePlan, swapRecipe,
+  getSupermarkets, getDietTags, getTools, getIngredients, getMyPreferences, saveMyPreferences, generatePlan,
 } from "./api.js?v=3";
 import { el } from "./dom.js?v=3";
-import { emptyState, renderPlan, stateToJson } from "./plan_view.js?v=3";
-import { printMode, renderRecipeSheets } from "./print.js?v=3";
 
 const form = document.getElementById("plan-form");
 const statusEl = document.getElementById("status");
-const resultEl = document.getElementById("plan-result");
-const sheetsEl = document.getElementById("recipe-sheets");
-const saveArea = document.getElementById("save-area");
-const actions = document.getElementById("plan-actions");
-const saveMessage = document.getElementById("save-message");
 const excludedBox = document.getElementById("excluded-chips");
 
-let lastPlan = null;
-let lastRequest = null;
-let listState = emptyState();
 let excludedIds = []; // ingredients the user never wants, from their saved preferences
 let ingredients = [];
 
@@ -82,22 +72,6 @@ function readForm() {
   };
 }
 
-function draw() {
-  renderPlan(lastPlan, resultEl, { onSwap: handleSwap, state: listState });
-}
-
-async function handleSwap(day, slot) {
-  try {
-    showStatus("Finding another recipe...");
-    lastPlan = await swapRecipe({ ...lastRequest, plan: lastPlan, day, slot });
-    draw();
-    sheetsEl.replaceChildren(); // recipe sheets are rebuilt when printing
-    showStatus("");
-  } catch (error) {
-    showStatus(error.message, true);
-  }
-}
-
 async function init() {
   try {
     const [supermarkets, tags, tools, allIngredients, prefs] = await Promise.all([
@@ -151,15 +125,9 @@ form.addEventListener("submit", async (event) => {
   button.disabled = true;
   showStatus("Planning...");
   try {
-    lastPlan = await generatePlan(request);
-    lastRequest = request;
-    listState = emptyState();
-    draw();
-    sheetsEl.replaceChildren();
-    saveArea.hidden = false;
-    actions.hidden = false;
-    saveMessage.replaceChildren();
-    showStatus("");
+    const plan = await generatePlan(request);
+    sessionStorage.setItem("generatedPlan", JSON.stringify({ plan, request }));
+    window.location.assign("/plan-generated/");
   } catch (error) {
     showStatus(error.message, true);
   } finally {
@@ -179,35 +147,6 @@ document.getElementById("save-prefs").addEventListener("click", async () => {
       excluded_ingredients: data.excluded_ingredient_ids,
     });
     showStatus("Preferences saved.");
-  } catch (error) {
-    showStatus(error.message, true);
-  }
-});
-
-document.getElementById("save-plan").addEventListener("click", async () => {
-  if (!lastPlan) return;
-  try {
-    const saved = await savePlan({
-      name: document.getElementById("plan-name").value.trim(),
-      supermarket: lastRequest.supermarket,
-      servings: lastRequest.servings,
-      days: lastRequest.days,
-      meal_types: lastRequest.meal_types,
-      plan: lastPlan,
-      filters: lastRequest,
-      list_state: stateToJson(listState),
-    });
-    saveMessage.replaceChildren("Saved. ", el("a", "Open it in My plans", { href: `/plans/${saved.id}/` }));
-  } catch (error) {
-    showStatus(error.message, true);
-  }
-});
-
-document.getElementById("print-list").addEventListener("click", () => printMode("list"));
-document.getElementById("print-recipes").addEventListener("click", async () => {
-  try {
-    await renderRecipeSheets(lastPlan, lastRequest.servings, sheetsEl);
-    printMode("recipes");
   } catch (error) {
     showStatus(error.message, true);
   }

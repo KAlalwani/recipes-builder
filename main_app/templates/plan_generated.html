@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block head %}
+<link rel="stylesheet" href="{% static 'css/plan.css' %}">
+<style>
+    #status.error { color: #b00020; }
+    #save-area { margin: 1rem 0; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+</style>
+{% endblock head %}
+
+{% block content %}
+    <p class="no-print"><a href="/dashboard/">&larr; Back to plan form</a></p>
+    <h1>Your generated plan</h1>
+    <p id="status" role="status"></p>
+    <section id="plan-result"></section>
+
+    <section id="plan-actions" class="plan-actions" hidden>
+        <button type="button" id="print-list">Print grocery list</button>
+        <button type="button" id="print-recipes">Print recipes</button>
+    </section>
+
+    <section id="save-area" hidden>
+        <input type="text" id="plan-name" placeholder="Name this plan (optional)" maxlength="120">
+        <button type="button" id="save-plan">Save this plan</button>
+        <span id="save-message"></span>
+    </section>
+
+    <section id="recipe-sheets"></section>
+    <script type="module" src="{% static 'main_app/js/plan_generated.js' %}?v=1"></script>
+{% endblock %}

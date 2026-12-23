@@ -1,10 +1,27 @@
 from decimal import Decimal
 from types import SimpleNamespace
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from .models import Ingredient, Recipe, RecipeIngredient, StoreProduct, SuperMarket
 from .services import build_grocery_list, generate_plan, swap_recipe
+
+
+class GeneratedPlanPageTests(TestCase):
+    def test_dashboard_and_generated_plan_have_separate_templates(self):
+        user = get_user_model().objects.create_user(username="planner", password="test-password")
+        self.client.force_login(user)
+
+        form_response = self.client.get("/dashboard/")
+        result_response = self.client.get("/plan-generated/")
+
+        self.assertTemplateUsed(form_response, "dashboard.html")
+        self.assertContains(form_response, 'id="plan-form"')
+        self.assertNotContains(form_response, 'id="plan-result"')
+        self.assertTemplateUsed(result_response, "plan_generated.html")
+        self.assertContains(result_response, 'id="plan-result"')
+        self.assertNotContains(result_response, 'id="plan-form"')
 
 
 class DailyCaloriesPlanTests(TestCase):

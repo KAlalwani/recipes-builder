@@ -36,6 +36,10 @@ def dashboard(request):
     return render(request, 'dashboard.html')
 
 @login_required
+def plan_generated(request):
+    return render(request, 'plan_generated.html')
+
+@login_required
 def stock(request):
     return render(request, 'stock.html')
 
