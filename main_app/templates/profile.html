@@ -3,64 +3,80 @@
 
 {% block head %}
 <style>
-    section.card-section { border: 1px solid #ddd; border-radius: 6px; padding: 0.75rem 1rem; margin: 1rem 0; max-width: 40rem; }
-    form.stack { display: grid; gap: 0.75rem; }
-    form.stack label { display: grid; gap: 0.25rem; }
-    #diet-options label, #tool-options label { display: inline-flex; gap: 0.35rem; align-items: center; margin-right: 1rem; }
+    .profile-layout { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.8fr); gap: 0.75rem; align-items: start; }
+    .profile-account, .profile-main { min-width: 0; }
+    .profile-main { display: grid; gap: 1rem; }
+    section.card-section { border: 1px solid #ddd; border-radius: 8px; padding: 0.75rem 1rem; margin: 0; min-width: 0; }
+    form.profile-form { display: grid; gap: 0.75rem; }
+    form.profile-form label { display: grid; gap: 0.25rem; }
+    form.profile-form input:not([type="checkbox"]), form.profile-form select { box-sizing: border-box; min-width: 0; width: 100%; }
+    #diet-options, #tool-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.5rem; }
+    #diet-options label, #tool-options label { display: flex; gap: 0.5rem; align-items: center; margin: 0; padding: 0.45rem 0.6rem; border: 1px solid #ddd; border-radius: 6px; }
+    #diet-options input, #tool-options input { flex: 0 0 auto; margin: 0; }
+    #prefs-form fieldset { min-width: 0; }
     .error { color: #b00020; }
     .chip { border: 1px solid #2a6; border-radius: 999px; padding: 0.2rem 0.7rem; background: #2a6; color: #fff; cursor: pointer; }
     .review { border-top: 1px solid #eee; padding: 0.4rem 0; }
     .stars { color: #b36b00; }
-    .summary a { margin-right: 1rem; }
+    .summary p { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0; }
+    @media (max-width: 28rem) {
+        .profile-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+    }
 </style>
 {% endblock head %}
 
 {% block content %}
     <h1>My profile</h1>
 
-    <section class="card-section summary">
-        <p><a href="/plans/">My plans (<span id="plans-count">0</span>)</a>
-           <a href="/stock/">My stock (<span id="stock-count">0</span>)</a>
-           <a href="/recipes/">Browse recipes</a></p>
-    </section>
+    <div class="profile-layout">
+        <aside class="profile-account">
+            <section class="card-section">
+                <h2>Account</h2>
+                <p>Username: <strong id="username"></strong> · Member since <span id="joined"></span></p>
+                <form id="account-form" class="profile-form">
+                    <label>First name <input type="text" name="first_name" maxlength="150"></label>
+                    <label>Email <input type="email" name="email"></label>
+                    <div><button type="submit">Save account</button>
+                         <a href="/auth/password_change/">Change password</a></div>
+                </form>
+                <p id="account-status" role="status"></p>
+            </section>
+        </aside>
 
-    <section class="card-section">
-        <h2>Account</h2>
-        <p>Username: <strong id="username"></strong> · Member since <span id="joined"></span></p>
-        <form id="account-form" class="stack">
-            <label>First name <input type="text" name="first_name" maxlength="150"></label>
-            <label>Email <input type="email" name="email"></label>
-            <div><button type="submit">Save account</button>
-                 <a href="/auth/password_change/">Change password</a></div>
-        </form>
-        <p id="account-status" role="status"></p>
-    </section>
+        <div class="profile-main">
+            <section class="card-section summary">
+                <p><a href="/plans/">My plans (<span id="plans-count">0</span>)</a>
+                   <a href="/stock/">My stock (<span id="stock-count">0</span>)</a>
+                   <a href="/recipes/">Browse recipes</a></p>
+            </section>
 
-    <section class="card-section">
-        <h2>Meal planning preferences</h2>
-        <p>The dashboard starts from these settings.</p>
-        <form id="prefs-form" class="stack">
-            <label>My supermarket <select name="supermarket"></select></label>
-            <label>Servings per meal <input type="number" name="servings" min="1" value="1"></label>
-            <label>Budget per plan in BD (optional) <input type="number" name="budget" min="0" step="0.001"></label>
-            <fieldset><legend>Dietary restrictions</legend><div id="diet-options"></div></fieldset>
-            <fieldset><legend>Kitchen tools I have</legend><div id="tool-options"></div></fieldset>
-            <fieldset>
-                <legend>Never include these ingredients (allergies, dislikes)</legend>
-                <div id="excluded-chips"></div>
-                <input type="text" name="excluded_input" list="ingredient-list" autocomplete="off" placeholder="Start typing an ingredient">
-                <datalist id="ingredient-list"></datalist>
-                <button type="button" id="add-excluded">Add</button>
-            </fieldset>
-            <div><button type="submit">Save preferences</button></div>
-        </form>
-        <p id="prefs-status" role="status"></p>
-    </section>
+            <section class="card-section flex flex-col">
+                <h2>Meal planning preferences</h2>
+                <p>The dashboard starts from these settings.</p>
+                <form id="prefs-form" class="profile-form">
+                    <label>My supermarket <select name="supermarket"></select></label>
+                    <label>Servings per meal <input type="number" name="servings" min="1" value="1"></label>
+                    <label>Budget per plan in BD (optional) <input type="number" name="budget" min="0" step="0.001"></label>
+                    <fieldset><legend>Dietary restrictions</legend><div id="diet-options"></div></fieldset>
+                    <fieldset><legend>Kitchen tools I have</legend><div id="tool-options"></div></fieldset>
+                    <fieldset>
+                        <legend>Never include these ingredients (allergies, dislikes)</legend>
+                        <div id="excluded-chips"></div>
+                        <input type="text" name="excluded_input" list="ingredient-list" autocomplete="off" placeholder="Start typing an ingredient">
+                        <datalist id="ingredient-list"></datalist>
+                        <button type="button" id="add-excluded">Add</button>
+                    </fieldset>
+                    <div><button type="submit">Save preferences</button></div>
+                </form>
+                <p id="prefs-status" role="status"></p>
+            </section>
 
-    <section class="card-section">
-        <h2>My ratings</h2>
-        <div id="my-reviews"></div>
-    </section>
+            <section class="card-section">
+                <h2>My ratings</h2>
+                <div id="my-reviews"></div>
+            </section>
+        </div>
+    </div>
 
     <script type="module" src="{% static 'main_app/js/profile.js' %}?v=3"></script>
 {% endblock %}
