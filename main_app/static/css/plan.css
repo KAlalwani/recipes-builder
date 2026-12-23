@@ -5,14 +5,33 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   gap: 1rem;
-  align-items: start;
+  align-items: stretch;
 }
 .plan-result-layout > .note { grid-column: 1 / -1; }
 .plan-result-layout > .plan-days { grid-column: 1; }
 .plan-result-layout > .grocery { grid-column: 2; min-width: 0; overflow-x: auto; }
-.plan-days ul { padding-left: 1.2rem; }
+/* Let the grocery list set the grid row; meal content scrolls within that height. */
+.plan-days { display: flex; flex-direction: column; min-width: 0; min-height: 0; contain: size; }
+.meal-belt {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.25rem 0.5rem 0.25rem 0;
+  scroll-snap-type: y proximity;
+}
+.meal-day-group { display: grid; gap: 0.65rem; scroll-snap-align: start; }
+.meal-day-group h3 { margin: 0.25rem 0 0; }
+.meal-card { display: grid; gap: 0.35rem; border: 1px solid #ccc; border-radius: 8px; padding: 0.75rem; background: #fff; }
+.meal-card__slot { font-size: 0.95rem; }
+.meal-card__recipe { font-weight: 600; overflow-wrap: anywhere; }
+.meal-card__empty { color: #666; }
+.meal-card .swap { justify-self: start; margin: 0; }
 .plan-days .meta, .meta { color: #555; }
-button.swap { margin-left: 0.4rem; font-size: 0.8rem; }
+button.swap { font-size: 0.8rem; }
 .note { background: #fff8e1; padding: 0.5rem 0.75rem; border-radius: 4px; }
 .grocery table { border-collapse: collapse; margin: 0.5rem 0; }
 .grocery th, .grocery td { border: 1px solid #ccc; padding: 0.35rem 0.6rem; text-align: left; vertical-align: top; }
@@ -27,6 +46,7 @@ button.swap { margin-left: 0.4rem; font-size: 0.8rem; }
 @media (max-width: 28rem) {
   .plan-result-layout { grid-template-columns: minmax(0, 1fr); }
   .plan-result-layout > .plan-days, .plan-result-layout > .grocery { grid-column: 1; }
+  .meal-belt { flex: 0 0 auto; max-height: min(65vh, 40rem); max-height: min(65dvh, 40rem); }
 }
 
 @media print {
@@ -35,6 +55,8 @@ button.swap { margin-left: 0.4rem; font-size: 0.8rem; }
   .grocery th:first-child, .grocery td:first-child { display: table-cell; }
   .grocery input[type="checkbox"] { display: inline-block !important; }
   .grocery tr.done td { text-decoration: none; color: inherit; }
+  .meal-belt { max-height: none; overflow: visible; }
+  .meal-card { break-inside: avoid; }
   body.print-list .plan-result-layout { grid-template-columns: minmax(0, 1fr); }
   body.print-list .plan-result-layout > .grocery { grid-column: 1; }
   body.print-list .plan-days, body.print-list .note, body.print-list #recipe-sheets { display: none !important; }

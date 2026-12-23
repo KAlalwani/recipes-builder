@@ -28,17 +28,22 @@ export function renderPlan(plan, container, options = {}) {
   // ----- days -----
   const days = el("div", undefined, { className: "plan-days" });
   days.append(el("h2", "Meal plan"));
+  const belt = el("div", undefined, { className: "meal-belt" });
   for (const day of plan.days) {
-    days.append(el("h3", `Day ${day.day}`));
-    const list = el("ul");
+    const dayGroup = el("section", undefined, { className: "meal-day-group" });
+    dayGroup.append(el("h3", `Day ${day.day}`));
     for (const meal of day.meals) {
-      const item = el("li");
-      item.append(el("strong", `${capitalize(meal.slot)}: `));
+      const item = el("article", undefined, { className: "meal-card" });
+      item.append(el("strong", capitalize(meal.slot), { className: "meal-card__slot" }));
       if (meal.recipe) {
-        item.append(el("a", meal.recipe.title, { href: `/recipes/${meal.recipe.id}/` }));
-        if (meal.recipe.calories_per_serving) item.append(` (~${meal.recipe.calories_per_serving} kcal)`);
+        item.append(el("a", meal.recipe.title, {
+          href: `/recipes/${meal.recipe.id}/`, className: "meal-card__recipe",
+        }));
+        if (meal.recipe.calories_per_serving) {
+          item.append(el("span", `~${meal.recipe.calories_per_serving} kcal per serving`, { className: "meta" }));
+        }
       } else {
-        item.append("no recipe found");
+        item.append(el("span", "No recipe found", { className: "meal-card__empty" }));
       }
       if (onSwap) {
         const swap = el("button", meal.recipe ? "Different recipe" : "Try to find one", {
@@ -49,15 +54,16 @@ export function renderPlan(plan, container, options = {}) {
           await onSwap(day.day, meal.slot);
           swap.disabled = false;
         });
-        item.append(" ", swap);
+        item.append(swap);
       }
-      list.append(item);
+      dayGroup.append(item);
     }
-    days.append(list);
     if (day.calories_per_serving) {
-      days.append(el("p", `About ${day.calories_per_serving} kcal per person this day`, { className: "meta" }));
+      dayGroup.append(el("p", `About ${day.calories_per_serving} kcal per person this day`, { className: "meta" }));
     }
+    belt.append(dayGroup);
   }
+  days.append(belt);
   container.append(days);
 
   // ----- grocery list -----
