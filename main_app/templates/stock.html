@@ -40,6 +40,10 @@
     .stock-card__status { grid-column: 2; grid-row: 1 / 4; justify-self: end; }
     #stock-form { display: grid; gap: 0.75rem; max-width: 28rem; margin-top: 0.5rem; }
     #stock-form label { display: grid; gap: 0.25rem; }
+    #open-exact-pack-dialog { margin-top: 1rem; }
+    #exact-pack-dialog { width: min(28rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); max-height: calc(100dvh - 2rem); overflow-y: auto; box-sizing: border-box; border: 0; border-radius: 8px; padding: 1.25rem; box-shadow: 0 8px 32px rgb(0 0 0 / 25%); }
+    #exact-pack-dialog::backdrop { background: rgb(0 0 0 / 45%); }
+    #exact-pack-dialog .drawer-heading { margin-bottom: 1rem; }
     .stock-status { font-weight: bold; }
     .stock-status.empty { color: #b00020; }
     .stock-status.near-empty { color: #9a6400; }
@@ -113,8 +117,14 @@
         <div id="stock-cards" class="stock-cards" hidden></div>
     </section>
 
-    <details>
-        <summary>Add with an exact pack size</summary>
+    <button type="button" id="open-exact-pack-dialog" aria-haspopup="dialog" aria-controls="exact-pack-dialog">
+        Add with an exact pack size
+    </button>
+    <dialog id="exact-pack-dialog" aria-labelledby="exact-pack-title">
+        <div class="drawer-heading">
+            <h2 id="exact-pack-title">Add with an exact pack size</h2>
+            <button type="button" id="close-exact-pack-dialog">Close</button>
+        </div>
         <form id="stock-form">
             <label>Ingredient
                 <input type="text" name="ingredient" list="ingredient-list" autocomplete="off" required>
@@ -135,7 +145,7 @@
             </label>
             <div><button type="submit">Add to my stock</button></div>
         </form>
-    </details>
+    </dialog>
 
-    <script type="module" src="{% static 'main_app/js/stock.js' %}?v=5"></script>
+    <script type="module" src="{% static 'main_app/js/stock.js' %}?v=6"></script>
 {% endblock %}

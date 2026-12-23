@@ -30,6 +30,9 @@ const searchEl = document.getElementById("stock-search");
 const cardsEl = document.getElementById("stock-cards");
 const emptyEl = document.getElementById("empty-message");
 const form = document.getElementById("stock-form");
+const exactPackDialog = document.getElementById("exact-pack-dialog");
+const openExactPackDialogButton = document.getElementById("open-exact-pack-dialog");
+const closeExactPackDialogButton = document.getElementById("close-exact-pack-dialog");
 const viewButtons = [...document.querySelectorAll("#stock-views [data-view]")];
 const suggestionsTitle = document.getElementById("suggestions-title");
 const drawer = document.getElementById("ingredient-drawer");
@@ -320,6 +323,7 @@ deleteDetailsButton.addEventListener("click", () => {
   });
 });
 document.addEventListener("keydown", (event) => {
+  if (exactPackDialog.open) return;
   if (event.key === "Escape") {
     if (!detailDrawer.hidden) closeStockDetails();
     else if (!drawer.hidden) closeDrawer();
@@ -339,6 +343,11 @@ document.addEventListener("keydown", (event) => {
 searchEl.addEventListener("input", applySearch);
 
 // Custom pack: pick an ingredient by name and enter the exact pack.
+openExactPackDialogButton.addEventListener("click", () => exactPackDialog.showModal());
+closeExactPackDialogButton.addEventListener("click", () => exactPackDialog.close());
+exactPackDialog.addEventListener("click", (event) => {
+  if (event.target === exactPackDialog) exactPackDialog.close();
+});
 form.elements.ingredient.addEventListener("input", () => {
   const match = findIngredient(form.elements.ingredient.value);
   const unitSelect = form.elements.pack_unit;
@@ -362,6 +371,7 @@ form.addEventListener("submit", (event) => {
       setView(FRIDGE_CATEGORIES.has(match.category) ? "fridge" : "cabinets");
     }
     form.reset();
+    exactPackDialog.close();
     showStatus("Added.");
   });
 });
