@@ -161,7 +161,7 @@
                 list.replaceChildren(...recipe.ingredients.map((item) => {
                     const card = el("article", undefined, { className: "ingredient-card", role: "listitem" });
                     card.append(
-                        el("strong", item.ingredient_name),
+                        el("strong", `${item.ingredient_name}${item.preparation ? ` (${item.preparation})` : ""}`),
                         el("span", ingredientAmount(item, factor), { className: "ingredient-amount" }),
                     );
                     return card;

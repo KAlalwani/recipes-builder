@@ -15,7 +15,8 @@ export async function renderRecipeSheets(plan, servings, container) {
     const list = el("ul");
     for (const item of recipe.ingredients) {
       const unit = item.unit === "pc" ? "" : ` ${item.unit}`;
-      list.append(el("li", `${fmt(item.quantity * factor)}${unit} ${item.ingredient_name}`));
+      const name = `${item.ingredient_name}${item.preparation ? ` (${item.preparation})` : ""}`;
+      list.append(el("li", `${fmt(item.quantity * factor)}${unit} ${name}`));
     }
     sheet.append(list, el("h3", "Steps"));
     const steps = el("ol");

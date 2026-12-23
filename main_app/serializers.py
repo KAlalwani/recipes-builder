@@ -44,7 +44,7 @@ class RecipeIngredientSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = RecipeIngredient
-        fields = ["ingredient_id", "ingredient_name", "quantity", "unit"]
+        fields = ["ingredient_id", "ingredient_name", "quantity", "unit", "preparation"]
 
 
 class RecipeStepSerializer(serializers.ModelSerializer):

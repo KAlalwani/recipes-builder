@@ -79,17 +79,19 @@ class RecipeIngredient(models.Model):
     ingredient = models.ForeignKey(Ingredient, on_delete=models.PROTECT, related_name='recipe_ingredients')
     quantity = models.DecimalField(max_digits=10, decimal_places=2)
     unit = models.CharField(max_length=4, choices=Unit.choices, default=Unit.GRAM)
+    preparation = models.CharField(max_length=40, blank=True, default="")
 
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=['recipe', 'ingredient'],
-                name='unique_recipe_ingredient'
+                fields=['recipe', 'ingredient', 'unit', 'preparation'],
+                name='unique_recipe_ingredient_unit_preparation'
                 )
         ]
 
     def __str__(self):
-        return f'{self.quantity} {self.unit} {self.ingredient}'
+        preparation = f' ({self.preparation})' if self.preparation else ''
+        return f'{self.quantity} {self.unit} {self.ingredient}{preparation}'
 
 class RecipeStep(models.Model):
     recipe = models.ForeignKey(Recipe, on_delete=models.CASCADE, related_name='steps')

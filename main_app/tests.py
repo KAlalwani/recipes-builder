@@ -7,7 +7,17 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase
 
-from .models import Ingredient, Recipe, RecipeIngredient, RecipeStep, StoreProduct, SuperMarket
+from .models import (
+    Ingredient,
+    Recipe,
+    RecipeIngredient,
+    RecipeStep,
+    StockItem,
+    StoreProduct,
+    SuperMarket,
+    UserPreference,
+)
+from .serializers import RecipeIngredientSerializer
 from .services import build_grocery_list, generate_plan, swap_recipe
 
 
@@ -170,6 +180,20 @@ class SeedCustomRecipesTests(TestCase):
         eggs = RecipeIngredient.objects.get(recipe=katsu, ingredient__name__in=["Eggs", "Egg"])
         self.assertEqual(eggs.quantity, Decimal("2"))
         self.assertEqual(eggs.unit, "pc")
+        self.assertFalse(katsu.recipe_ingredients.filter(ingredient__name__iexact="water").exists())
+
+        egg_tart = recipes.get(title="Egg Tart")
+        butter = RecipeIngredient.objects.get(recipe=egg_tart, ingredient__name="Butter")
+        vanilla = RecipeIngredient.objects.get(recipe=egg_tart, ingredient__name="Vanilla")
+        self.assertEqual(butter.preparation, "cold")
+        self.assertEqual(vanilla.preparation, "alcohol-free")
+
+        acai_bowl = recipes.get(title="Acai Bowl")
+        banana_preparations = set(
+            acai_bowl.recipe_ingredients.filter(ingredient__name="Banana")
+            .values_list("preparation", flat=True)
+        )
+        self.assertEqual(banana_preparations, {"frozen", "fresh"})
 
 
 class ImportSpoonacularByIdTests(TestCase):
@@ -229,7 +253,7 @@ class ImportSpoonacularByIdTests(TestCase):
         apple_pie = Recipe.objects.get(source="spoonacular", external_id="633089")
         self.assertEqual(
             set(apple_pie.recipe_ingredients.values_list("ingredient__name", flat=True)),
-            {"Apples"},
+            {"Apple"},
         )
         self.assertEqual(
             list(apple_pie.steps.values_list("text", flat=True)),
@@ -244,5 +268,116 @@ class ImportSpoonacularByIdTests(TestCase):
         cookies = Recipe.objects.get(source="spoonacular", external_id="634898")
         self.assertEqual(
             set(cookies.recipe_ingredients.values_list("ingredient__name", flat=True)),
-            {"Flour"},
+            {"All-purpose flour"},
         )
+
+    @patch("main_app.management.commands.import_spoonacular.requests.get")
+    def test_import_preserves_ingredient_preparation(self, mock_get):
+        payload = {
+            "id": 101,
+            "title": "Cumin Test",
+            "servings": 1,
+            "extendedIngredients": [
+                {
+                    "id": 1,
+                    "name": "ground cumin",
+                    "nameClean": "cumin",
+                    "originalName": "1 tsp ground cumin",
+                    "amount": 1,
+                    "measures": {"metric": {"amount": 1, "unitShort": "tsp"}},
+                },
+                {
+                    "id": 2,
+                    "name": "hot water",
+                    "nameClean": "water",
+                    "originalName": "1 cup hot water",
+                    "amount": 1,
+                    "measures": {"metric": {"amount": 1, "unitShort": "ml"}},
+                },
+            ],
+        }
+        response = Mock(status_code=200, headers={})
+        response.json.return_value = payload
+        mock_get.return_value = response
+
+        with patch.dict("os.environ", {"SPOONACULAR_API_KEY": "test-key"}):
+            call_command("import_spoonacular", "--ids", "101", stdout=StringIO())
+
+        recipe = Recipe.objects.get(source="spoonacular", external_id="101")
+        ingredient = recipe.recipe_ingredients.get()
+        self.assertEqual(ingredient.ingredient.name, "Cumin")
+        self.assertEqual(ingredient.preparation, "ground")
+        self.assertEqual(RecipeIngredientSerializer(ingredient).data["preparation"], "ground")
+        self.assertFalse(Ingredient.objects.filter(name__iexact="water").exists())
+
+
+class DedupeIngredientTests(TestCase):
+    def test_merge_updates_recipe_stock_product_and_preference_references(self):
+        user = get_user_model().objects.create_user(username="ingredient-dedupe")
+        canonical = Ingredient.objects.create(name="All-purpose flour", category="baking")
+        duplicate = Ingredient.objects.create(name="Flour", category="baking")
+        recipe = Recipe.objects.create(title="Flour test", meal_type="dinner")
+        RecipeIngredient.objects.create(recipe=recipe, ingredient=canonical, quantity="100", unit="g")
+        RecipeIngredient.objects.create(recipe=recipe, ingredient=duplicate, quantity="30", unit="g")
+        RecipeIngredient.objects.create(recipe=recipe, ingredient=duplicate, quantity="1", unit="tsp")
+        stock = StockItem.objects.create(
+            user=user,
+            ingredient=duplicate,
+            packs="1",
+            pack_size="500",
+            pack_unit="g",
+        )
+        market = SuperMarket.objects.create(name="Ingredient dedupe market")
+        product = StoreProduct.objects.create(
+            supermarket=market,
+            ingredient=duplicate,
+            product_name="Flour",
+            pack_size="500",
+            pack_unit="g",
+        )
+        preference = UserPreference.objects.create(user=user)
+        preference.excluded_ingredients.add(duplicate)
+
+        call_command("dedupe_ingredients", stdout=StringIO())
+
+        self.assertFalse(Ingredient.objects.filter(pk=duplicate.pk).exists())
+        self.assertEqual(
+            set(recipe.recipe_ingredients.values_list("ingredient_id", "quantity", "unit")),
+            {
+                (canonical.pk, Decimal("130"), "g"),
+                (canonical.pk, Decimal("1"), "tsp"),
+            },
+        )
+        stock.refresh_from_db()
+        product.refresh_from_db()
+        self.assertEqual(stock.ingredient_id, canonical.pk)
+        self.assertEqual(product.ingredient_id, canonical.pk)
+        self.assertEqual(list(preference.excluded_ingredients.all()), [canonical])
+
+    def test_command_groups_spice_forms_preserves_status_and_removes_water(self):
+        cumin = Ingredient.objects.create(name="Cumin")
+        ground_cumin = Ingredient.objects.create(name="Ground cumin")
+        cumin_seeds = Ingredient.objects.create(name="Cumin seeds")
+        water = Ingredient.objects.create(name="Water")
+        hot_water = Ingredient.objects.create(name="Hot water")
+        recipe = Recipe.objects.create(title="Ingredient forms", meal_type="dinner")
+        RecipeIngredient.objects.create(
+            recipe=recipe, ingredient=cumin, quantity="1", unit="tsp",
+        )
+        RecipeIngredient.objects.create(
+            recipe=recipe, ingredient=ground_cumin, quantity="2", unit="tsp",
+        )
+        RecipeIngredient.objects.create(
+            recipe=recipe, ingredient=cumin_seeds, quantity="3", unit="tsp",
+        )
+        RecipeIngredient.objects.create(recipe=recipe, ingredient=water, quantity="1", unit="ml")
+        RecipeIngredient.objects.create(recipe=recipe, ingredient=hot_water, quantity="2", unit="ml")
+
+        call_command("dedupe_ingredients", stdout=StringIO())
+
+        self.assertEqual(
+            set(recipe.recipe_ingredients.values_list("ingredient__name", "preparation")),
+            {("Cumin", ""), ("Cumin", "ground"), ("Cumin", "whole")},
+        )
+        self.assertFalse(Ingredient.objects.filter(name__in=["Water", "Hot water"]).exists())
+        self.assertFalse(RecipeIngredient.objects.filter(ingredient__name__icontains="water").exists())

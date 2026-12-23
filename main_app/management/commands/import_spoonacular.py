@@ -2,6 +2,7 @@ import os
 import re
 from decimal import Decimal
 from main_app.categories import normalize_category
+from main_app.ingredient_aliases import ingredient_details, is_water_ingredient
 import requests
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
@@ -201,7 +202,9 @@ class Command(BaseCommand):
                 if ing.get("id") is not None:
                     excluded_ingredient_ids.add(ing["id"])
                 continue
-            name = (ing.get("nameClean") or ing.get("name") or "").strip()
+            if is_water_ingredient(ing.get("nameClean") or ing.get("name") or ""):
+                continue
+            name, preparation = ingredient_details(ing)
             if not name:
                 continue
             qty, unit = convert_unit(ing)
@@ -213,11 +216,15 @@ class Command(BaseCommand):
                     base_unit=unit if unit in ("g", "ml", "pc") else "g",
                 )
             ri, created = RecipeIngredient.objects.get_or_create(
-                recipe=recipe, ingredient=ingredient, defaults={"quantity": qty, "unit": unit}
+                recipe=recipe,
+                ingredient=ingredient,
+                unit=unit,
+                preparation=preparation,
+                defaults={"quantity": qty},
             )
-            if not created and ri.unit == unit:  # same ingredient listed twice
+            if not created:
                 ri.quantity += qty
-                ri.save()
+                ri.save(update_fields=["quantity"])
 
         order = 1
         for instruction in item.get("analyzedInstructions", []):

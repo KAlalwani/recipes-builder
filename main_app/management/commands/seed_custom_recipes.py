@@ -4,18 +4,10 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from main_app.categories import normalize_category
+from main_app.ingredient_aliases import canonical_ingredient_name, preparation_from_name
 from main_app.models import Ingredient, Recipe, RecipeIngredient, RecipeStep
 
 UNIT_MAP = {"piece": "pc"}
-ALIASES = {
-    "carrots": "Carrot",
-    "eggs": "Egg",
-    "flour": "All-purpose flour",
-    "fresh banana": "Banana",
-    "garlic cloves": "Garlic",
-    "potatoes": "Potato",
-    "ripe avocado": "Avocado",
-}
 
 RECIPES = [
     {
@@ -49,7 +41,6 @@ RECIPES = [
             ("carrots", "2", "piece"),
             ("potatoes", "2", "piece"),
             ("Japanese curry roux (check label for pork or alcohol)", "100", "g"),
-            ("water", "700", "ml"),
             ("short-grain rice", "300", "g"),
         ],
         "steps": [
@@ -95,7 +86,6 @@ RECIPES = [
             ("flour", "300", "g"),
             ("instant yeast", "1", "tsp"),
             ("salt", "1", "tsp"),
-            ("warm water", "190", "ml"),
             ("olive oil", "1", "tbsp"),
             ("crushed tomatoes", "150", "g"),
             ("fresh mozzarella", "200", "g"),
@@ -140,7 +130,6 @@ RECIPES = [
             ("powdered sugar", "30", "g"),
             ("eggs", "3", "piece"),
             ("sugar", "80", "g"),
-            ("hot water", "200", "ml"),
             ("evaporated milk", "80", "ml"),
             ("vanilla (alcohol-free)", "0.5", "tsp"),
         ],
@@ -174,18 +163,13 @@ RECIPES = [
 
 
 def get_ingredient(name):
-    alias = ALIASES.get(name)
-    if alias:
-        ingredient = Ingredient.objects.filter(name__iexact=alias).first()
-        if ingredient:
-            return ingredient
-
-    ingredient = Ingredient.objects.filter(name__iexact=name).first()
+    canonical_name = canonical_ingredient_name(name)
+    ingredient = Ingredient.objects.filter(name__iexact=canonical_name).first()
     if ingredient:
         return ingredient
     return Ingredient.objects.create(
-        name=name[:1].upper() + name[1:],
-        category=normalize_category("", name),
+        name=canonical_name[:1].upper() + canonical_name[1:],
+        category=normalize_category("", canonical_name),
     )
 
 
@@ -218,6 +202,7 @@ class Command(BaseCommand):
                     ingredient=get_ingredient(name),
                     quantity=Decimal(quantity),
                     unit=unit,
+                    preparation=preparation_from_name(name),
                 )
             for order, text in enumerate(data["steps"], start=1):
                 RecipeStep.objects.create(recipe=recipe, order=order, text=text)
