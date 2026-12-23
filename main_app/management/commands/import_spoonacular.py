@@ -14,6 +14,7 @@ from main_app.models import (
     RecipeIngredient,
     RecipeStep,
 )
+from main_app.recipe_images import SPOONACULAR_RECIPE_IMAGE_PATHS
 
 API_URL = "https://api.spoonacular.com/recipes/complexSearch"
 RECIPE_INFO_URL = "https://api.spoonacular.com/recipes/{recipe_id}/information"
@@ -172,7 +173,10 @@ class Command(BaseCommand):
             external_id=str(item["id"]),
             defaults={
                 "title": item["title"][:200],
-                "image_url": item.get("image", ""),
+                "image_url": SPOONACULAR_RECIPE_IMAGE_PATHS.get(
+                    str(item["id"]),
+                    item.get("image", ""),
+                ),
                 "servings": item.get("servings") or 1,
                 "prep_time_min": item.get("readyInMinutes") or 0,
                 "calories_per_serving": round(calories) if calories is not None else None,

@@ -6,6 +6,7 @@ from django.db import transaction
 from main_app.categories import normalize_category
 from main_app.ingredient_aliases import canonical_ingredient_name, preparation_from_name
 from main_app.models import Ingredient, Recipe, RecipeIngredient, RecipeStep
+from main_app.recipe_images import CUSTOM_RECIPE_IMAGE_PATHS
 
 UNIT_MAP = {"piece": "pc"}
 
@@ -188,6 +189,7 @@ class Command(BaseCommand):
                     "prep_time_min": 0,
                     "calories_per_serving": None,
                     "nutrition": {},
+                    "image_url": CUSTOM_RECIPE_IMAGE_PATHS[data["title"]],
                 },
             )
             RecipeIngredient.objects.filter(recipe=recipe).delete()

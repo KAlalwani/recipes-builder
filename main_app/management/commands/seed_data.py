@@ -11,6 +11,7 @@ from main_app.models import (
     RecipeStep,
     Tool,
 )
+from main_app.recipe_images import CUSTOM_RECIPE_IMAGE_PATHS
 
 # (name, category, base_unit, approx. kcal per 100 g/ml, or per piece for "pc")
 # kcal = None: ingredient is only seeded for the price table, not used in recipes yet.
@@ -188,15 +189,20 @@ class Command(BaseCommand):
                 per = kcal[name]
                 total += per * qty if units[name] == "pc" else per * qty / 100
 
+            defaults = {
+                "servings": r["servings"],
+                "prep_time_min": r["minutes"],
+                "calories_per_serving": round(total / r["servings"]),
+                "meal_type": r["meal"],
+            }
+            image_path = CUSTOM_RECIPE_IMAGE_PATHS.get(r["title"])
+            if image_path:
+                defaults["image_url"] = image_path
+
             recipe, _ = Recipe.objects.update_or_create(
                 source="custom",
                 title=r["title"],
-                defaults={
-                    "servings": r["servings"],
-                    "prep_time_min": r["minutes"],
-                    "calories_per_serving": round(total / r["servings"]),
-                    "meal_type": r["meal"],
-                },
+                defaults=defaults,
             )
             recipe.diet_tags.set([tags[t] for t in r["tags"]])
             recipe.required_tools.set([tools[t] for t in r["tools"]])

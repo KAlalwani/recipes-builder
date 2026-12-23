@@ -6,6 +6,7 @@ from unittest.mock import Mock, patch
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase
+from django.templatetags.static import static
 
 from .models import (
     Ingredient,
@@ -17,7 +18,8 @@ from .models import (
     SuperMarket,
     UserPreference,
 )
-from .serializers import RecipeIngredientSerializer
+from .recipe_images import CUSTOM_RECIPE_IMAGE_PATHS, SPOONACULAR_RECIPE_IMAGE_PATHS
+from .serializers import RecipeIngredientSerializer, RecipeSerializer
 from .services import build_grocery_list, generate_plan, swap_recipe
 
 
@@ -180,6 +182,10 @@ class SeedCustomRecipesTests(TestCase):
         eggs = RecipeIngredient.objects.get(recipe=katsu, ingredient__name__in=["Eggs", "Egg"])
         self.assertEqual(eggs.quantity, Decimal("2"))
         self.assertEqual(eggs.unit, "pc")
+        self.assertEqual(
+            avocado_toast.image_url,
+            CUSTOM_RECIPE_IMAGE_PATHS["Avocado Toast"],
+        )
         self.assertFalse(katsu.recipe_ingredients.filter(ingredient__name__iexact="water").exists())
 
         egg_tart = recipes.get(title="Egg Tart")
@@ -254,6 +260,10 @@ class ImportSpoonacularByIdTests(TestCase):
         self.assertEqual(
             set(apple_pie.recipe_ingredients.values_list("ingredient__name", flat=True)),
             {"Apple"},
+        )
+        self.assertEqual(
+            apple_pie.image_url,
+            SPOONACULAR_RECIPE_IMAGE_PATHS["633089"],
         )
         self.assertEqual(
             list(apple_pie.steps.values_list("text", flat=True)),
@@ -381,3 +391,36 @@ class DedupeIngredientTests(TestCase):
         )
         self.assertFalse(Ingredient.objects.filter(name__in=["Water", "Hot water"]).exists())
         self.assertFalse(RecipeIngredient.objects.filter(ingredient__name__icontains="water").exists())
+
+
+class RecipeImageTests(TestCase):
+    def test_command_assigns_local_images_and_serializer_resolves_static_path(self):
+        spoonacular_recipe = Recipe.objects.create(
+            title="Oatmeal",
+            source=Recipe.Source.SPOONACULAR,
+            external_id="654271",
+        )
+        custom_recipe = Recipe.objects.create(title="Avocado Toast")
+        machboos = Recipe.objects.create(title="Chicken Machboos")
+
+        call_command("assign_recipe_images", stdout=StringIO())
+
+        spoonacular_recipe.refresh_from_db()
+        custom_recipe.refresh_from_db()
+        machboos.refresh_from_db()
+        self.assertEqual(
+            spoonacular_recipe.image_url,
+            SPOONACULAR_RECIPE_IMAGE_PATHS["654271"],
+        )
+        self.assertEqual(
+            RecipeSerializer(spoonacular_recipe).data["image_url"],
+            static(SPOONACULAR_RECIPE_IMAGE_PATHS["654271"]),
+        )
+        self.assertEqual(
+            custom_recipe.image_url,
+            CUSTOM_RECIPE_IMAGE_PATHS["Avocado Toast"],
+        )
+        self.assertEqual(
+            machboos.image_url,
+            CUSTOM_RECIPE_IMAGE_PATHS["Chicken Machboos"],
+        )

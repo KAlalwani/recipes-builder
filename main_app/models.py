@@ -52,7 +52,7 @@ class Recipe(models.Model):
     title = models.CharField(max_length=200)
     source = models.CharField(choices=Source.choices, default=Source.CUSTOM)
     external_id = models.CharField(max_length=50, null=True, blank=True) #spoonacular id
-    image_url = models.URLField(blank= True)
+    image_url = models.CharField(max_length=1000, blank=True)
     meal_type = models.CharField(choices=Meal.choices, default=Meal.LUNCH)
     servings = models.PositiveSmallIntegerField(default=1)
     prep_time_min = models.PositiveSmallIntegerField(default=0)

@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.templatetags.static import static
 from rest_framework import serializers
 
 from .models import (
@@ -54,6 +55,7 @@ class RecipeStepSerializer(serializers.ModelSerializer):
 
 
 class RecipeSerializer(serializers.ModelSerializer):
+    image_url = serializers.SerializerMethodField()
     diet_tags = serializers.SlugRelatedField(many=True, read_only=True, slug_field="name")
     required_tools = serializers.SlugRelatedField(many=True, read_only=True, slug_field="name")
     ingredients = RecipeIngredientSerializer(source="recipe_ingredients", many=True, read_only=True)
@@ -72,6 +74,13 @@ class RecipeSerializer(serializers.ModelSerializer):
     def get_avg_rating(self, obj):
         value = getattr(obj, "avg_rating", None)
         return round(value, 1) if value is not None else None
+
+    def get_image_url(self, obj):
+        if not obj.image_url:
+            return ""
+        if obj.image_url.startswith(("/", "//")) or "://" in obj.image_url:
+            return obj.image_url
+        return static(obj.image_url)
 
     def get_review_count(self, obj):
         return getattr(obj, "review_count", None) or 0
