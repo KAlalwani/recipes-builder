@@ -2,9 +2,9 @@
 
 {% block head %}
 <style>
-    .hero { max-width: 44rem; margin: 1.5rem 0; }
+    .hero { max-width: 44rem; }
     .hero h1 { font-size: 2rem; margin-bottom: 0.5rem; }
-    .lead { font-size: 1.15rem; color: #333; }
+    .lead { font-size: 1.15rem; }
     .cta-row { display: flex; gap: 0.75rem; flex-wrap: wrap; margin: 1rem 0; }
     a.button { display: inline-block; padding: 0.6rem 1.1rem; border-radius: 6px; border: 1px solid #2a6; text-decoration: none; }
     a.button.primary { background: #2a6; color: #fff; }
@@ -16,7 +16,7 @@
 {% endblock head %}
 
 {% block content %}
-    <div class="hero">
+    <div class="hero flex flex-col items-start mx-6 my-4">
         <h1>Plan your meals. Know your grocery bill.</h1>
         <p class="lead block">Tell us what you eat, how much you want to spend and which supermarket you use.
            We build a meal plan with recipes, then turn it into one grocery list with prices in BD, minus
@@ -45,7 +45,7 @@
              <p>Don't like a recipe? Swap it for another. Your ratings make favourites show up more often.</p></div>
     </div>
 
-    <h2>Who is it for?</h2>
+    <h2 class="text-2xl">Who is it for?</h2>
     <div class="audience">
         <section>
             <h3>Home cooks and families</h3>
