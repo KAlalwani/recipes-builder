@@ -8,9 +8,11 @@
     #open-ingredient-drawer { margin-bottom: 1rem; }
     #ingredient-drawer[hidden], #ingredient-drawer-backdrop[hidden], #stock-cards[hidden] { display: none; }
     #ingredient-drawer-backdrop { position: fixed; inset: 0; z-index: 1000; background: rgb(0 0 0 / 45%); }
-    #ingredient-drawer { position: fixed; z-index: 1001; top: 0; right: 0; width: min(28rem, 92vw); height: 100vh; height: 100dvh; overflow-y: auto; padding: 1rem; background: #fff; box-shadow: -4px 0 16px rgb(0 0 0 / 20%); }
+    #ingredient-drawer { position: fixed; z-index: 1001; right: 0; bottom: 0; left: 0; width: 100vw; height: 50vh; height: 50dvh; box-sizing: border-box; overflow-y: auto; margin: 0; padding: 1rem; background: #fff; border-radius: 1rem 1rem 0 0; box-shadow: 0 -4px 16px rgb(0 0 0 / 20%); animation: drawer-up 180ms ease-out; }
     .drawer-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
     .drawer-heading h2 { margin: 0; }
+    @keyframes drawer-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+    @media (prefers-reduced-motion: reduce) { #ingredient-drawer { animation: none; } }
     #stock-search { width: 100%; max-width: 28rem; padding: 0.4rem; margin: 0.5rem 0; }
     details.group { border: 1px solid #ddd; border-radius: 6px; padding: 0.4rem 0.75rem; margin: 0.4rem 0; }
     details.group summary { cursor: pointer; font-weight: bold; }
