@@ -1,10 +1,13 @@
 from decimal import Decimal
+from io import StringIO
 from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.test import TestCase
 
-from .models import Ingredient, Recipe, RecipeIngredient, StoreProduct, SuperMarket
+from .models import Ingredient, Recipe, RecipeIngredient, RecipeStep, StoreProduct, SuperMarket
 from .services import build_grocery_list, generate_plan, swap_recipe
 
 
@@ -147,3 +150,99 @@ class StockAmountComparisonTests(TestCase):
 
                 self.assertEqual(lines[0]["in_stock"], expected_in_stock)
                 self.assertEqual(lines[0]["packs"], expected_to_buy)
+
+
+class SeedCustomRecipesTests(TestCase):
+    def test_command_seeds_recipes_idempotently_and_maps_piece_units(self):
+        call_command("seed_custom_recipes", stdout=StringIO())
+        call_command("seed_custom_recipes", stdout=StringIO())
+
+        recipes = Recipe.objects.filter(source=Recipe.Source.CUSTOM)
+        self.assertEqual(recipes.count(), 7)
+
+        avocado_toast = recipes.get(title="Avocado Toast")
+        avocado = RecipeIngredient.objects.get(recipe=avocado_toast, quantity=Decimal("1"), unit="pc")
+        self.assertEqual(avocado.quantity, Decimal("1"))
+        self.assertEqual(avocado.unit, "pc")
+        self.assertEqual(RecipeStep.objects.filter(recipe=avocado_toast).count(), 3)
+
+        katsu = recipes.get(title="Chicken Katsu Curry")
+        eggs = RecipeIngredient.objects.get(recipe=katsu, ingredient__name__in=["Eggs", "Egg"])
+        self.assertEqual(eggs.quantity, Decimal("2"))
+        self.assertEqual(eggs.unit, "pc")
+
+
+class ImportSpoonacularByIdTests(TestCase):
+    @patch("main_app.management.commands.import_spoonacular.requests.get")
+    def test_exact_id_import_omits_flagged_ingredients_and_steps(self, mock_get):
+        def recipe(recipe_id, title, ingredients, steps):
+            return {
+                "id": recipe_id,
+                "title": title,
+                "servings": 1,
+                "extendedIngredients": [
+                    {
+                        "id": ingredient_id,
+                        "name": name,
+                        "nameClean": name,
+                        "amount": 1,
+                        "measures": {"metric": {"amount": 1, "unitShort": "g"}},
+                    }
+                    for ingredient_id, name in ingredients
+                ],
+                "analyzedInstructions": [{
+                    "steps": [
+                        {"step": text, "ingredients": ingredient_refs}
+                        for text, ingredient_refs in steps
+                    ],
+                }],
+            }
+
+        payloads = [
+            recipe(633089, "Autumn Apple Pie", [(1, "Grand Marnier"), (2, "rum"), (3, "apples")], [
+                ("Mix the rum into the filling.", [{"id": 2}]),
+                ("Bake until golden.", []),
+            ]),
+            recipe(716311, "Mango Fried Rice", [(4, "seasoning cubes"), (5, "rice")], [
+                ("Stir in the seasoning cubes.", [{"id": 4}]),
+                ("Cook the rice.", []),
+            ]),
+            recipe(634898, "Best Chocolate Chip Cookies", [(6, "vanilla"), (7, "flour")], [
+                ("Add vanilla and mix.", [{"id": 6}]),
+                ("Bake the cookies.", []),
+            ]),
+        ]
+        responses = []
+        for payload in payloads:
+            response = Mock(status_code=200, headers={})
+            response.json.return_value = payload
+            responses.append(response)
+        mock_get.side_effect = responses
+
+        with patch.dict("os.environ", {"SPOONACULAR_API_KEY": "test-key"}):
+            call_command(
+                "import_spoonacular",
+                "--ids", "633089", "716311", "634898",
+                stdout=StringIO(),
+            )
+
+        apple_pie = Recipe.objects.get(source="spoonacular", external_id="633089")
+        self.assertEqual(
+            set(apple_pie.recipe_ingredients.values_list("ingredient__name", flat=True)),
+            {"Apples"},
+        )
+        self.assertEqual(
+            list(apple_pie.steps.values_list("text", flat=True)),
+            ["Bake until golden."],
+        )
+
+        fried_rice = Recipe.objects.get(source="spoonacular", external_id="716311")
+        self.assertEqual(
+            set(fried_rice.recipe_ingredients.values_list("ingredient__name", flat=True)),
+            {"Rice"},
+        )
+        cookies = Recipe.objects.get(source="spoonacular", external_id="634898")
+        self.assertEqual(
+            set(cookies.recipe_ingredients.values_list("ingredient__name", flat=True)),
+            {"Flour"},
+        )

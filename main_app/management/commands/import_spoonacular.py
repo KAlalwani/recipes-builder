@@ -1,4 +1,5 @@
 import os
+import re
 from decimal import Decimal
 from main_app.categories import normalize_category
 import requests
@@ -14,6 +15,22 @@ from main_app.models import (
 )
 
 API_URL = "https://api.spoonacular.com/recipes/complexSearch"
+RECIPE_INFO_URL = "https://api.spoonacular.com/recipes/{recipe_id}/information"
+
+RESTRICTED_INGREDIENT_RE = re.compile(
+    r"\b(?:pork|ham|bacon|lard|pancetta|prosciutto|pepperoni|sausage|salami|"
+    r"rum|wine|sherry|brandy|cognac|beer|ale|vodka|whisk(?:e?y)|bourbon|"
+    r"tequila|sake|mirin|marsala|vermouth|liqueur|liquor|alcohol|grand marnier|"
+    r"triple sec|amaretto|cointreau|kahlua|curacao)\b",
+    re.IGNORECASE,
+)
+
+# These Spoonacular entries have ambiguous ingredients that should be left out
+# rather than assumed to be pork- or alcohol-free.
+RECIPE_INGREDIENTS_TO_EXCLUDE = {
+    "716311": ("seasoning cube",),
+    "634898": ("vanilla",),
+}
 
 # Spoonacular boolean flag -> our DietTag name (Spoonacular has no halal flag)
 DIET_FLAGS = {
@@ -30,6 +47,7 @@ UNIT_MAP = {
     "ml": ("ml", 1), "milliliter": ("ml", 1), "milliliters": ("ml", 1),
     "l": ("ml", 1000), "liter": ("ml", 1000), "liters": ("ml", 1000),
     "tsp": ("tsp", 1), "tbsp": ("tbsp", 1),
+    "cup": ("cup", 1), "cups": ("cup", 1),
     "": ("pc", 1),
 }
 
@@ -54,6 +72,20 @@ def convert_unit(ing):
     return Decimal(str(round(amount * factor, 2))), unit
 
 
+def ingredient_labels(ingredient):
+    return " ".join(
+        str(ingredient.get(key) or "")
+        for key in ("name", "nameClean", "original", "originalName")
+    ).strip()
+
+
+def is_restricted_ingredient(ingredient, recipe_id):
+    labels = ingredient_labels(ingredient)
+    if RESTRICTED_INGREDIENT_RE.search(labels):
+        return True
+    return any(term in labels.lower() for term in RECIPE_INGREDIENTS_TO_EXCLUDE.get(str(recipe_id), ()))
+
+
 class Command(BaseCommand):
     help = "Import recipes from Spoonacular into the database (safe to re-run)."
 
@@ -63,12 +95,50 @@ class Command(BaseCommand):
         parser.add_argument("--diet", default="")
         parser.add_argument("--number", type=int, default=10, help="Recipes to fetch (default 10)")
         parser.add_argument("--offset", type=int, default=0, help="Skip this many results (for paging)")
+        parser.add_argument(
+            "--ids",
+            nargs="+",
+            type=int,
+            help="Import exact Spoonacular recipe IDs instead of searching.",
+        )
 
     def handle(self, *args, **opts):
         api_key = os.environ.get("SPOONACULAR_API_KEY")
         if not api_key:
             raise CommandError("Set SPOONACULAR_API_KEY in your .env file.")
 
+        if opts["ids"]:
+            recipe_ids = list(dict.fromkeys(opts["ids"]))
+            if any(recipe_id <= 0 for recipe_id in recipe_ids):
+                raise CommandError("Recipe IDs must be positive integers.")
+            results = []
+            quota_left = None
+            for recipe_id in recipe_ids:
+                resp = requests.get(
+                    RECIPE_INFO_URL.format(recipe_id=recipe_id),
+                    params={"includeNutrition": "true"},
+                    headers={"x-api-key": api_key},
+                    timeout=30,
+                )
+                if resp.status_code == 402:
+                    raise CommandError("Spoonacular daily quota used up. Try again tomorrow.")
+                if resp.status_code in (401, 403):
+                    raise CommandError("Spoonacular rejected the API key. Check SPOONACULAR_API_KEY.")
+                resp.raise_for_status()
+                results.append(resp.json())
+                quota_left = resp.headers.get("X-API-Quota-Left", quota_left)
+        else:
+            results, quota_left = self.search_recipes(opts, api_key)
+
+        for item in results:
+            self.save_recipe(item)
+
+        msg = f"Imported {len(results)} recipes."
+        if quota_left:
+            msg += f" Quota left today: {quota_left}."
+        self.stdout.write(self.style.SUCCESS(msg))
+
+    def search_recipes(self, opts, api_key):
         params = {
             "cuisine": opts["cuisine"],
             "number": opts["number"],
@@ -89,19 +159,7 @@ class Command(BaseCommand):
         if resp.status_code in (401, 403):
             raise CommandError("Spoonacular rejected the API key. Check SPOONACULAR_API_KEY.")
         resp.raise_for_status()
-
-        quota_left = resp.headers.get("X-API-Quota-Left")
-        results = resp.json().get("results", [])
-
-        count = 0
-        for item in results:
-            self.save_recipe(item)
-            count += 1
-
-        msg = f"Imported {count} recipes."
-        if quota_left:
-            msg += f" Quota left today: {quota_left}."
-        self.stdout.write(self.style.SUCCESS(msg))
+        return resp.json().get("results", []), resp.headers.get("X-API-Quota-Left")
 
     @transaction.atomic
     def save_recipe(self, item):
@@ -136,7 +194,13 @@ class Command(BaseCommand):
         RecipeIngredient.objects.filter(recipe=recipe).delete()
         RecipeStep.objects.filter(recipe=recipe).delete()
 
+        excluded_ingredient_ids = set()
+        recipe_id = str(item["id"])
         for ing in item.get("extendedIngredients", []):
+            if is_restricted_ingredient(ing, recipe_id):
+                if ing.get("id") is not None:
+                    excluded_ingredient_ids.add(ing["id"])
+                continue
             name = (ing.get("nameClean") or ing.get("name") or "").strip()
             if not name:
                 continue
@@ -158,5 +222,15 @@ class Command(BaseCommand):
         order = 1
         for instruction in item.get("analyzedInstructions", []):
             for step in instruction.get("steps", []):
+                if RESTRICTED_INGREDIENT_RE.search(step.get("step", "")):
+                    continue
+                step_ingredients = step.get("ingredients", [])
+                if any(ingredient.get("id") in excluded_ingredient_ids for ingredient in step_ingredients):
+                    continue
+                if any(
+                    term in step.get("step", "").lower()
+                    for term in RECIPE_INGREDIENTS_TO_EXCLUDE.get(recipe_id, ())
+                ):
+                    continue
                 RecipeStep.objects.create(recipe=recipe, order=order, text=step["step"])
                 order += 1
