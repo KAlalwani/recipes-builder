@@ -3,6 +3,14 @@
 
 {% block head %}
 <style>
+    #stock-views { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+    #stock-views button[aria-pressed="true"] { background: #2a6; border-color: #2a6; color: #fff; }
+    #open-ingredient-drawer { margin-bottom: 1rem; }
+    #ingredient-drawer[hidden], #ingredient-drawer-backdrop[hidden], #stock-cards[hidden] { display: none; }
+    #ingredient-drawer-backdrop { position: fixed; inset: 0; z-index: 1000; background: rgb(0 0 0 / 45%); }
+    #ingredient-drawer { position: fixed; z-index: 1001; top: 0; right: 0; width: min(28rem, 92vw); height: 100vh; height: 100dvh; overflow-y: auto; padding: 1rem; background: #fff; box-shadow: -4px 0 16px rgb(0 0 0 / 20%); }
+    .drawer-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    .drawer-heading h2 { margin: 0; }
     #stock-search { width: 100%; max-width: 28rem; padding: 0.4rem; margin: 0.5rem 0; }
     details.group { border: 1px solid #ddd; border-radius: 6px; padding: 0.4rem 0.75rem; margin: 0.4rem 0; }
     details.group summary { cursor: pointer; font-weight: bold; }
@@ -11,9 +19,14 @@
     .chip.selected { background: #2a6; border-color: #2a6; color: #fff; }
     .chip[hidden], details.group[hidden] { display: none; }
     #status.error { color: #b00020; }
-    #stock-table { border-collapse: collapse; margin: 0.5rem 0; }
-    #stock-table th, #stock-table td { border: 1px solid #ccc; padding: 0.35rem 0.6rem; text-align: left; }
-    #stock-table input[type="number"] { width: 5rem; }
+    .stock-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; margin: 0.75rem 0; }
+    .stock-card { display: grid; gap: 0.75rem; border: 1px solid #ccc; border-radius: 8px; padding: 1rem; }
+    .stock-card h3 { margin: 0; }
+    .stock-card__category { color: #666; font-size: 0.9rem; }
+    .stock-card__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+    .stock-card__fields label { display: grid; gap: 0.25rem; }
+    .stock-card input[type="number"] { width: 100%; }
+    .stock-card__actions { display: flex; gap: 0.5rem; }
     #stock-form { display: grid; gap: 0.75rem; max-width: 28rem; margin-top: 0.5rem; }
     #stock-form label { display: grid; gap: 0.25rem; }
     .stock-status { font-weight: bold; }
@@ -29,19 +42,30 @@
        the amount left against recipe needs when building your grocery list.</p>
     <p>Zero is marked Empty; a quarter-pack or less is marked Near empty.</p>
 
-    <input type="search" id="stock-search" placeholder="Search ingredients..." autocomplete="off">
-    <div id="browser"></div>
+    <div id="stock-views" role="group" aria-label="Stock location view">
+        <button type="button" data-view="all" aria-pressed="true">Everything</button>
+        <button type="button" data-view="fridge" aria-pressed="false">Fridge</button>
+        <button type="button" data-view="cabinets" aria-pressed="false">Cabinets</button>
+    </div>
+    <button type="button" id="open-ingredient-drawer" aria-expanded="false" aria-controls="ingredient-drawer">
+        Suggested ingredients
+    </button>
+    <div id="ingredient-drawer-backdrop" hidden></div>
+    <aside id="ingredient-drawer" aria-label="Suggested ingredients" hidden>
+        <div class="drawer-heading">
+            <h2 id="suggestions-title">Suggested ingredients</h2>
+            <button type="button" id="close-ingredient-drawer">Close</button>
+        </div>
+        <label for="stock-search">Search ingredients</label>
+        <input type="search" id="stock-search" placeholder="Search ingredients..." autocomplete="off">
+        <div id="browser"></div>
+    </aside>
     <p id="status" role="status"></p>
 
-    <section>
-        <h2>What I have</h2>
-        <p id="empty-message" hidden>Nothing here yet. Tap an ingredient above.</p>
-        <table id="stock-table" hidden>
-            <thead>
-                <tr><th>Ingredient</th><th>Packs left</th><th>Pack size</th><th>Amount left</th><th>Status</th><th></th></tr>
-            </thead>
-            <tbody id="stock-body"></tbody>
-        </table>
+    <section aria-labelledby="stock-heading">
+        <h2 id="stock-heading">What I have</h2>
+        <p id="empty-message" hidden>Nothing here yet. Open Suggested ingredients to add some.</p>
+        <div id="stock-cards" class="stock-cards" hidden></div>
     </section>
 
     <details>
@@ -68,5 +92,5 @@
         </form>
     </details>
 
-    <script type="module" src="{% static 'main_app/js/stock.js' %}?v=3"></script>
+    <script type="module" src="{% static 'main_app/js/stock.js' %}?v=4"></script>
 {% endblock %}

@@ -10,6 +10,9 @@ const CATEGORY_LABELS = [
   ["bakery", "Bread & bakery"], ["pantry", "Other pantry"],
 ];
 const LABELS = Object.fromEntries(CATEGORY_LABELS);
+// Fresh produce, herbs, meat, seafood, and dairy are shown in the fridge; other categories go in cabinets.
+const FRIDGE_CATEGORIES = new Set(["herb", "vegetable", "fruit", "meat", "seafood", "dairy"]);
+const VIEW_LABELS = { all: "Everything", fridge: "Fridge", cabinets: "Cabinets" };
 
 // Size of one pack added by a quick tap (editable afterwards), by category and unit.
 const DEFAULT_PACK = {
@@ -24,18 +27,54 @@ const STOCK_UNITS = ["g", "ml", "pc"];
 const statusEl = document.getElementById("status");
 const browserEl = document.getElementById("browser");
 const searchEl = document.getElementById("stock-search");
-const tableEl = document.getElementById("stock-table");
-const bodyEl = document.getElementById("stock-body");
+const cardsEl = document.getElementById("stock-cards");
 const emptyEl = document.getElementById("empty-message");
 const form = document.getElementById("stock-form");
+const viewButtons = [...document.querySelectorAll("#stock-views [data-view]")];
+const suggestionsTitle = document.getElementById("suggestions-title");
+const drawer = document.getElementById("ingredient-drawer");
+const drawerBackdrop = document.getElementById("ingredient-drawer-backdrop");
+const openDrawerButton = document.getElementById("open-ingredient-drawer");
+const closeDrawerButton = document.getElementById("close-ingredient-drawer");
 
 let ingredients = [];
 let byId = new Map();
 let stockByIngredient = new Map(); // ingredient id -> stock items
+let stockItems = [];
+let currentView = "all";
 const chips = new Map(); // ingredient id -> chip button
 
 const unitLabel = (unit) => (unit === "pc" ? "pieces" : unit);
 const findIngredient = (name) => ingredients.find((i) => i.name.toLowerCase() === name.trim().toLowerCase());
+const inCurrentView = (ingredient) => currentView === "all"
+  || (currentView === "fridge"
+    ? FRIDGE_CATEGORIES.has(ingredient?.category)
+    : !FRIDGE_CATEGORIES.has(ingredient?.category));
+
+function setView(view) {
+  currentView = view;
+  for (const button of viewButtons) {
+    button.setAttribute("aria-pressed", String(button.dataset.view === view));
+  }
+  suggestionsTitle.textContent = `${VIEW_LABELS[view]} ingredients`;
+  buildBrowser();
+  updateChips();
+  renderCards(stockItems);
+}
+
+function openDrawer() {
+  drawer.hidden = false;
+  drawerBackdrop.hidden = false;
+  openDrawerButton.setAttribute("aria-expanded", "true");
+  closeDrawerButton.focus();
+}
+
+function closeDrawer() {
+  drawer.hidden = true;
+  drawerBackdrop.hidden = true;
+  openDrawerButton.setAttribute("aria-expanded", "false");
+  openDrawerButton.focus();
+}
 
 function showStatus(message, isError = false) {
   statusEl.textContent = message;
@@ -84,8 +123,11 @@ async function toggle(ingredient) {
 function buildBrowser() {
   browserEl.replaceChildren();
   chips.clear();
+  suggestionsTitle.textContent = currentView === "all"
+    ? "All suggested ingredients"
+    : `${VIEW_LABELS[currentView]} ingredients`;
   const groups = new Map();
-  for (const ingredient of ingredients) {
+  for (const ingredient of ingredients.filter(inCurrentView)) {
     const key = LABELS[ingredient.category] ? ingredient.category : "other";
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(ingredient);
@@ -108,6 +150,7 @@ function buildBrowser() {
     details.append(chipBox);
     browserEl.append(details);
   }
+  applySearch();
 }
 
 function updateChips() {
@@ -133,11 +176,18 @@ function applySearch() {
   }
 }
 
-function renderTable(items) {
-  bodyEl.replaceChildren();
-  tableEl.hidden = items.length === 0;
-  emptyEl.hidden = items.length > 0;
-  for (const item of items) {
+function renderCards(items) {
+  const visibleItems = items.filter((item) => inCurrentView(byId.get(item.ingredient)));
+  cardsEl.replaceChildren();
+  cardsEl.hidden = visibleItems.length === 0;
+  emptyEl.hidden = visibleItems.length > 0;
+  if (visibleItems.length === 0) {
+    emptyEl.textContent = items.length === 0
+      ? "Nothing here yet. Open Suggested ingredients to add some."
+      : `No ${VIEW_LABELS[currentView].toLowerCase()} ingredients in your stock yet.`;
+  }
+
+  for (const item of visibleItems) {
     const packsInput = el("input", undefined, { type: "number", min: "0", step: "0.01", value: fmt(item.packs) });
     const sizeInput = el("input", undefined, { type: "number", min: "0.01", step: "0.01", value: fmt(item.pack_size) });
     const save = el("button", "Save", { type: "button" });
@@ -160,32 +210,43 @@ function renderTable(items) {
     }));
 
     const ingredient = byId.get(item.ingredient);
-    const nameCell = el("td", item.ingredient_name);
+    const card = el("article", undefined, { className: "stock-card" });
+    const heading = el("div");
+    heading.append(el("h3", item.ingredient_name));
     if (ingredient && LABELS[ingredient.category]) {
-      nameCell.append(el("br"), el("small", LABELS[ingredient.category]));
+      heading.append(el("span", LABELS[ingredient.category], { className: "stock-card__category" }));
     }
-    const packsCell = el("td"); packsCell.append(packsInput);
-    const sizeCell = el("td"); sizeCell.append(sizeInput, ` ${unitLabel(item.pack_unit)}`);
-    const statusCell = el("td"); statusCell.append(stockStatus);
-    const actionsCell = el("td"); actionsCell.append(save, " ", remove);
+    const fields = el("div", undefined, { className: "stock-card__fields" });
+    const packsLabel = el("label", "Packs left");
+    packsLabel.append(packsInput);
+    const sizeLabel = el("label", `Pack size (${unitLabel(item.pack_unit)})`);
+    sizeLabel.append(sizeInput);
+    fields.append(packsLabel, sizeLabel);
 
-    const row = el("tr");
-    row.append(nameCell, packsCell, sizeCell,
-      el("td", `${fmt(amountLeft)} ${unitLabel(item.pack_unit)}`),
-      statusCell, actionsCell);
-    bodyEl.append(row);
+    const actions = el("div", undefined, { className: "stock-card__actions" });
+    actions.append(save, remove);
+    const statusLine = el("p", undefined, { className: "stock-status-line" });
+    statusLine.append(stockStatus);
+    card.append(
+      heading,
+      fields,
+      el("p", `Amount left: ${fmt(amountLeft)} ${unitLabel(item.pack_unit)}`),
+      statusLine,
+      actions,
+    );
+    cardsEl.append(card);
   }
 }
 
 async function refresh() {
-  const items = await getStock();
+  stockItems = await getStock();
   stockByIngredient = new Map();
-  for (const item of items) {
+  for (const item of stockItems) {
     if (!stockByIngredient.has(item.ingredient)) stockByIngredient.set(item.ingredient, []);
     stockByIngredient.get(item.ingredient).push(item);
   }
   updateChips();
-  renderTable(items);
+  renderCards(stockItems);
 }
 
 async function init() {
@@ -201,6 +262,15 @@ async function init() {
   }
 }
 
+viewButtons.forEach((button) => {
+  button.addEventListener("click", () => setView(button.dataset.view));
+});
+openDrawerButton.addEventListener("click", openDrawer);
+closeDrawerButton.addEventListener("click", closeDrawer);
+drawerBackdrop.addEventListener("click", closeDrawer);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !drawer.hidden) closeDrawer();
+});
 searchEl.addEventListener("input", applySearch);
 
 // Custom pack: pick an ingredient by name and enter the exact pack.
@@ -223,6 +293,9 @@ form.addEventListener("submit", (event) => {
       pack_size: form.elements.pack_size.value,
       pack_unit: form.elements.pack_unit.value,
     });
+    if (!inCurrentView(match)) {
+      setView(FRIDGE_CATEGORIES.has(match.category) ? "fridge" : "cabinets");
+    }
     form.reset();
     showStatus("Added.");
   });
