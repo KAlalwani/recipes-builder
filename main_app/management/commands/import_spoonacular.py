@@ -42,6 +42,20 @@ DIET_FLAGS = {
     "dairyFree": "Dairy-free",
 }
 
+# Spoonacular nutrient name -> the complete nutrition schema used by Recipe.nutrition.
+NUTRIENT_FIELDS = {
+    "total_fat_g": "Fat",
+    "saturated_fat_g": "Saturated Fat",
+    "trans_fat_g": "Trans Fat",
+    "cholesterol_mg": "Cholesterol",
+    "sodium_mg": "Sodium",
+    "total_carbohydrates_g": "Carbohydrates",
+    "dietary_fiber_g": "Fiber",
+    "total_sugars_g": "Sugar",
+    "added_sugars_g": "Added Sugar",
+    "protein_g": "Protein",
+}
+
 # Spoonacular metric unit -> (our unit, multiplier)
 UNIT_MAP = {
     "g": ("g", 1), "gram": ("g", 1), "grams": ("g", 1),
@@ -167,6 +181,10 @@ class Command(BaseCommand):
     def save_recipe(self, item):
         nutrients = {n["name"]: n["amount"] for n in item.get("nutrition", {}).get("nutrients", [])}
         calories = nutrients.get("Calories")
+        nutrition = {
+            field: round(amount, 2) if (amount := nutrients.get(source_name)) is not None else 0
+            for field, source_name in NUTRIENT_FIELDS.items()
+        }
 
         recipe, _ = Recipe.objects.update_or_create(
             source="spoonacular",
@@ -180,11 +198,7 @@ class Command(BaseCommand):
                 "servings": item.get("servings") or 1,
                 "prep_time_min": item.get("readyInMinutes") or 0,
                 "calories_per_serving": round(calories) if calories is not None else None,
-                "nutrition": {
-                    "protein_g": nutrients.get("Protein"),
-                    "carbs_g": nutrients.get("Carbohydrates"),
-                    "fat_g": nutrients.get("Fat"),
-                },
+                "nutrition": nutrition,
                 "meal_type": pick_meal_type(item.get("dishTypes", [])),
             },
         )

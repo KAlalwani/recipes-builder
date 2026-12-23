@@ -48,8 +48,20 @@ function render(recipe) {
     if (recipe.calories_per_serving !== null && recipe.calories_per_serving !== undefined) {
         nutritionFacts.push(["Calories", `${fmt(recipe.calories_per_serving)} kcal`]);
     }
-    for (const [label, value] of [["Protein", nutrition.protein_g], ["Carbs", nutrition.carbs_g], ["Fat", nutrition.fat_g]]) {
-        if (value !== null && value !== undefined) nutritionFacts.push([label, `${fmt(value)} g`]);
+    const nutritionFields = [
+        ["Total Fat", nutrition.total_fat_g, "g"],
+        ["Saturated Fat", nutrition.saturated_fat_g, "g"],
+        ["Trans Fat", nutrition.trans_fat_g, "g"],
+        ["Cholesterol", nutrition.cholesterol_mg, "mg"],
+        ["Sodium", nutrition.sodium_mg, "mg"],
+        ["Total Carbohydrates", nutrition.total_carbohydrates_g, "g"],
+        ["Dietary Fiber", nutrition.dietary_fiber_g, "g"],
+        ["Total Sugars", nutrition.total_sugars_g, "g"],
+        ["Added Sugars", nutrition.added_sugars_g, "g"],
+        ["Protein", nutrition.protein_g, "g"],
+    ];
+    for (const [label, value, unit] of nutritionFields) {
+        if (value !== null && value !== undefined) nutritionFacts.push([label, `${fmt(value)} ${unit}`]);
     }
     if (nutritionFacts.length > 0) {
         const card = el("section", undefined, { className: "recipe-info-card" });
