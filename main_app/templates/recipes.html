@@ -28,6 +28,9 @@
         <input id="my-drawer-1" type="checkbox" class="drawer-toggle" />
         <div class="drawer-content">
             <h1 class="font-ultra text-7xl">Recipes</h1>
+            <form id="search" role="search" aria-label="Search recipes">
+                <input id="recipe-search" type="search" name="search" placeholder="Search names or ingredients" class="input w-64 lg:w-auto" />
+            </form>
             <label for="my-drawer-1" class="btn drawer-button">Open filters</label>
             <p id="status" role="status" class="font-uchen text-7xl"></p>
             <div id="recipe-list"></div>
@@ -39,9 +42,6 @@
                 <label for="my-drawer-1" class="close-filters">Close filters</label>
                 <h3 class="font-vujahday text-7xl">filter</h3>
                 <form id="filters" data-auth="{{ user.is_authenticated|yesno:'true,false' }}">
-                    <label>Search names or ingredients
-                        <input type="search" name="search" placeholder="e.g. chicken rice (every word must match)">
-                    </label>
                     <fieldset>
                         <legend>Never include these ingredients (allergies, dislikes)</legend>
                         <div id="excluded-chips"></div>
@@ -89,6 +89,8 @@
 
         const PAGE_SIZE = 24;
         const form = document.getElementById("filters");
+        const searchForm = document.getElementById("search");
+        const searchInput = searchForm.elements.search;
         const statusEl = document.getElementById("status");
         const listEl = document.getElementById("recipe-list");
         const moreButton = document.getElementById("show-more");
@@ -167,7 +169,7 @@
             showStatus("Loading...");
             try {
                 const result = await getRecipes({
-                    search: f.search.value.trim(),
+                    search: searchInput.value.trim(),
                     exclude_ingredient_ids: excludedIds,
                     meal_type: f.meal_type.value,
                     max_time: f.max_time.value,
@@ -229,12 +231,21 @@
         });
 
         let typingTimer;
-        for (const name of ["search", "max_time", "max_calories"]) {
+        for (const name of ["max_time", "max_calories"]) {
             form.elements[name].addEventListener("input", () => {
                 clearTimeout(typingTimer);
                 typingTimer = setTimeout(load, 300);
             });
         }
+        searchInput.addEventListener("input", () => {
+            clearTimeout(typingTimer);
+            typingTimer = setTimeout(load, 300);
+        });
+        searchForm.addEventListener("submit", (event) => {
+            event.preventDefault();
+            clearTimeout(typingTimer);
+            load();
+        });
         form.addEventListener("change", load);
         form.addEventListener("submit", (event) => event.preventDefault());
         moreButton.addEventListener("click", showMore);
