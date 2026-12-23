@@ -16,6 +16,16 @@
     .card { display: block; border: 1px solid #ccc; border-radius: 6px; padding: 0.75rem; color: inherit; text-decoration: none; }
     .card:hover { border-color: #888; }
     .card img { width: 100%; height: 9rem; object-fit: cover; border-radius: 4px; }
+    .card--with-image { position: relative; margin-top: 4.5rem; padding-top: 4.75rem; }
+    .card--with-image img {
+        position: absolute;
+        top: -4.5rem;
+        left: 0.75rem;
+        width: calc(100% - 1.5rem);
+        height: 9rem;
+        object-fit: contain;
+        filter: drop-shadow(0 4px 12px #0003);
+    }
     .card h3 { margin: 0.5rem 0 0.25rem; font-size: 1.05rem; }
     .card .meta { color: #555; font-size: 0.9rem; margin: 0; }
     .card .tags { margin: 0.4rem 0 0; font-size: 0.8rem; color: #2a6; }
@@ -136,7 +146,10 @@
         }
 
         function card(recipe) {
-            const link = el("a", undefined, { href: `/recipes/${recipe.id}/`, className: "card" });
+            const link = el("a", undefined, {
+                href: `/recipes/${recipe.id}/`,
+                className: recipe.image_url ? "card card--with-image" : "card",
+            });
             if (recipe.image_url) {
                 link.append(el("img", undefined, { src: recipe.image_url, alt: "", loading: "lazy" }));
             }
