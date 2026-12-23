@@ -36,15 +36,33 @@ const drawer = document.getElementById("ingredient-drawer");
 const drawerBackdrop = document.getElementById("ingredient-drawer-backdrop");
 const openDrawerButton = document.getElementById("open-ingredient-drawer");
 const closeDrawerButton = document.getElementById("close-ingredient-drawer");
+const detailDrawer = document.getElementById("stock-detail-drawer");
+const detailBackdrop = document.getElementById("stock-detail-backdrop");
+const detailTitle = document.getElementById("stock-detail-title");
+const detailCategory = document.getElementById("stock-detail-category");
+const detailSummary = document.getElementById("stock-detail-summary");
+const detailForm = document.getElementById("stock-detail-form");
+const detailPacksInput = document.getElementById("stock-detail-packs");
+const detailPackSizeInput = document.getElementById("stock-detail-pack-size");
+const detailPackUnitInput = document.getElementById("stock-detail-pack-unit");
+const closeDetailsButton = document.getElementById("close-stock-details");
+const deleteDetailsButton = document.getElementById("delete-stock-details");
 
 let ingredients = [];
 let byId = new Map();
 let stockByIngredient = new Map(); // ingredient id -> stock items
 let stockItems = [];
 let currentView = "all";
+let activeStockItem = null;
+let detailTrigger = null;
 const chips = new Map(); // ingredient id -> chip button
 
 const unitLabel = (unit) => (unit === "pc" ? "pieces" : unit);
+const statusForPacks = (packs) => packs <= 0
+  ? { label: "Empty", className: "empty" }
+  : packs <= 0.25
+    ? { label: "Near empty", className: "near-empty" }
+    : { label: "In stock", className: "in-stock" };
 const findIngredient = (name) => ingredients.find((i) => i.name.toLowerCase() === name.trim().toLowerCase());
 const inCurrentView = (ingredient) => currentView === "all"
   || (currentView === "fridge"
@@ -74,6 +92,43 @@ function closeDrawer() {
   drawerBackdrop.hidden = true;
   openDrawerButton.setAttribute("aria-expanded", "false");
   openDrawerButton.focus();
+}
+
+function updateDetailSummary() {
+  const packs = detailPacksInput.value === "" ? NaN : Number(detailPacksInput.value);
+  const packSize = detailPackSizeInput.value === "" ? NaN : Number(detailPackSizeInput.value);
+  if (!Number.isFinite(packs) || packs < 0 || !Number.isFinite(packSize) || packSize <= 0) {
+    detailSummary.textContent = "Enter valid pack amounts to preview the quantity left.";
+    return;
+  }
+  const status = statusForPacks(packs);
+  detailSummary.textContent = `${fmt(packs * packSize)} ${unitLabel(detailPackUnitInput.value)} left | ${status.label}`;
+}
+
+function openStockDetails(item, trigger) {
+  activeStockItem = item;
+  detailTrigger = trigger;
+  detailTitle.textContent = item.ingredient_name;
+  const ingredient = byId.get(item.ingredient);
+  detailCategory.textContent = ingredient && LABELS[ingredient.category]
+    ? LABELS[ingredient.category]
+    : "";
+  detailPacksInput.value = fmt(item.packs);
+  detailPackSizeInput.value = fmt(item.pack_size);
+  detailPackUnitInput.value = item.pack_unit;
+  updateDetailSummary();
+  detailBackdrop.hidden = false;
+  detailDrawer.hidden = false;
+  closeDetailsButton.focus();
+}
+
+function closeStockDetails(restoreFocus = true) {
+  detailDrawer.hidden = true;
+  detailBackdrop.hidden = true;
+  const trigger = detailTrigger;
+  detailTrigger = null;
+  activeStockItem = null;
+  if (restoreFocus && trigger?.isConnected) trigger.focus();
 }
 
 function showStatus(message, isError = false) {
@@ -188,52 +243,22 @@ function renderCards(items) {
   }
 
   for (const item of visibleItems) {
-    const packsInput = el("input", undefined, { type: "number", min: "0", step: "0.01", value: fmt(item.packs) });
-    const sizeInput = el("input", undefined, { type: "number", min: "0.01", step: "0.01", value: fmt(item.pack_size) });
-    const save = el("button", "Save", { type: "button" });
-    const remove = el("button", "Delete", { type: "button" });
     const packsRemaining = Number(item.packs);
     const amountLeft = packsRemaining * Number(item.pack_size);
-    const stockStatus = packsRemaining <= 0
-      ? el("strong", "Empty", { className: "stock-status empty" })
-      : packsRemaining <= 0.25
-        ? el("strong", "Near empty", { className: "stock-status near-empty" })
-        : el("span", "In stock", { className: "stock-status in-stock" });
-    save.addEventListener("click", () => run(async () => {
-      await updateStockItem(item.id, { packs: packsInput.value, pack_size: sizeInput.value });
-      showStatus("Saved.");
-    }));
-    remove.addEventListener("click", () => run(async () => {
-      if (!confirm(`Remove ${item.ingredient_name} from your stock?`)) return;
-      await deleteStockItem(item.id);
-      showStatus("Removed.");
-    }));
-
+    const status = statusForPacks(packsRemaining);
+    const stockStatus = el("span", status.label, { className: `stock-status ${status.className} stock-card__status` });
     const ingredient = byId.get(item.ingredient);
-    const card = el("article", undefined, { className: "stock-card" });
-    const heading = el("div");
-    heading.append(el("h3", item.ingredient_name));
+    const card = el("button", undefined, {
+      type: "button", className: "stock-card", ariaLabel: `View and edit ${item.ingredient_name} stock details`,
+    });
+    card.setAttribute("aria-haspopup", "dialog");
+    card.addEventListener("click", () => openStockDetails(item, card));
+    card.append(el("span", item.ingredient_name, { className: "stock-card__name" }));
     if (ingredient && LABELS[ingredient.category]) {
-      heading.append(el("span", LABELS[ingredient.category], { className: "stock-card__category" }));
+      card.append(el("span", LABELS[ingredient.category], { className: "stock-card__category" }));
     }
-    const fields = el("div", undefined, { className: "stock-card__fields" });
-    const packsLabel = el("label", "Packs left");
-    packsLabel.append(packsInput);
-    const sizeLabel = el("label", `Pack size (${unitLabel(item.pack_unit)})`);
-    sizeLabel.append(sizeInput);
-    fields.append(packsLabel, sizeLabel);
-
-    const actions = el("div", undefined, { className: "stock-card__actions" });
-    actions.append(save, remove);
-    const statusLine = el("p", undefined, { className: "stock-status-line" });
-    statusLine.append(stockStatus);
-    card.append(
-      heading,
-      fields,
-      el("p", `Amount left: ${fmt(amountLeft)} ${unitLabel(item.pack_unit)}`),
-      statusLine,
-      actions,
-    );
+    card.append(el("span", `${fmt(amountLeft)} ${unitLabel(item.pack_unit)} left`, { className: "stock-card__amount" }));
+    card.append(stockStatus);
     cardsEl.append(card);
   }
 }
@@ -268,8 +293,48 @@ viewButtons.forEach((button) => {
 openDrawerButton.addEventListener("click", openDrawer);
 closeDrawerButton.addEventListener("click", closeDrawer);
 drawerBackdrop.addEventListener("click", closeDrawer);
+closeDetailsButton.addEventListener("click", () => closeStockDetails());
+detailBackdrop.addEventListener("click", () => closeStockDetails());
+detailForm.addEventListener("input", updateDetailSummary);
+detailForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (!activeStockItem) return;
+  const item = activeStockItem;
+  run(async () => {
+    await updateStockItem(item.id, {
+      packs: detailPacksInput.value,
+      pack_size: detailPackSizeInput.value,
+      pack_unit: detailPackUnitInput.value,
+    });
+    showStatus("Saved.");
+    closeStockDetails();
+  });
+});
+deleteDetailsButton.addEventListener("click", () => {
+  if (!activeStockItem || !confirm(`Remove ${activeStockItem.ingredient_name} from your stock?`)) return;
+  const item = activeStockItem;
+  run(async () => {
+    await deleteStockItem(item.id);
+    showStatus("Removed.");
+    closeStockDetails(false);
+  });
+});
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !drawer.hidden) closeDrawer();
+  if (event.key === "Escape") {
+    if (!detailDrawer.hidden) closeStockDetails();
+    else if (!drawer.hidden) closeDrawer();
+  } else if (event.key === "Tab" && !detailDrawer.hidden) {
+    const focusable = [...detailDrawer.querySelectorAll("button:not(:disabled), input:not(:disabled), select:not(:disabled)")];
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
 });
 searchEl.addEventListener("input", applySearch);
 

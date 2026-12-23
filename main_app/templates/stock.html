@@ -9,10 +9,19 @@
     #ingredient-drawer[hidden], #ingredient-drawer-backdrop[hidden], #stock-cards[hidden] { display: none; }
     #ingredient-drawer-backdrop { position: fixed; inset: 0; z-index: 1000; background: rgb(0 0 0 / 45%); }
     #ingredient-drawer { position: fixed; z-index: 1001; right: 0; bottom: 0; left: 0; width: 100vw; height: 50vh; height: 50dvh; box-sizing: border-box; overflow-y: auto; margin: 0; padding: 1rem; background: #fff; border-radius: 1rem 1rem 0 0; box-shadow: 0 -4px 16px rgb(0 0 0 / 20%); animation: drawer-up 180ms ease-out; }
+    #stock-detail-backdrop { position: fixed; inset: 0; z-index: 1010; background: rgb(0 0 0 / 45%); }
+    #stock-detail-drawer[hidden], #stock-detail-backdrop[hidden] { display: none; }
+    #stock-detail-drawer { position: fixed; z-index: 1011; top: 0; right: 0; bottom: 0; width: min(28rem, 100vw); height: 100vh; height: 100dvh; box-sizing: border-box; overflow-y: auto; margin: 0; padding: 1.25rem; background: #fff; box-shadow: -4px 0 16px rgb(0 0 0 / 20%); animation: drawer-in 180ms ease-out; }
     .drawer-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
     .drawer-heading h2 { margin: 0; }
     @keyframes drawer-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
-    @media (prefers-reduced-motion: reduce) { #ingredient-drawer { animation: none; } }
+    @keyframes drawer-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
+    @media (prefers-reduced-motion: reduce) { #ingredient-drawer, #stock-detail-drawer { animation: none; } }
+    .stock-detail-summary { padding: 0.75rem; border-radius: 6px; background: #f5f5f5; }
+    #stock-detail-form { display: grid; gap: 0.9rem; margin-top: 1rem; }
+    #stock-detail-form label { display: grid; gap: 0.3rem; }
+    #stock-detail-form input, #stock-detail-form select { width: 100%; box-sizing: border-box; }
+    .stock-detail-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
     #stock-search { width: 100%; max-width: 28rem; padding: 0.4rem; margin: 0.5rem 0; }
     details.group { border: 1px solid #ddd; border-radius: 6px; padding: 0.4rem 0.75rem; margin: 0.4rem 0; }
     details.group summary { cursor: pointer; font-weight: bold; }
@@ -22,13 +31,13 @@
     .chip[hidden], details.group[hidden] { display: none; }
     #status.error { color: #b00020; }
     .stock-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; margin: 0.75rem 0; }
-    .stock-card { display: grid; gap: 0.75rem; border: 1px solid #ccc; border-radius: 8px; padding: 1rem; }
-    .stock-card h3 { margin: 0; }
-    .stock-card__category { color: #666; font-size: 0.9rem; }
-    .stock-card__fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
-    .stock-card__fields label { display: grid; gap: 0.25rem; }
-    .stock-card input[type="number"] { width: 100%; }
-    .stock-card__actions { display: flex; gap: 0.5rem; }
+    .stock-card { appearance: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.2rem 0.75rem; width: 100%; border: 1px solid #ccc; border-radius: 8px; padding: 0.8rem; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .stock-card:hover { border-color: #2a6; }
+    .stock-card:focus-visible { outline: 3px solid #2a6; outline-offset: 2px; }
+    .stock-card__name { font-weight: 700; overflow-wrap: anywhere; }
+    .stock-card__category { color: #666; font-size: 0.82rem; }
+    .stock-card__amount { color: #555; font-size: 0.9rem; }
+    .stock-card__status { grid-column: 2; grid-row: 1 / 4; justify-self: end; }
     #stock-form { display: grid; gap: 0.75rem; max-width: 28rem; margin-top: 0.5rem; }
     #stock-form label { display: grid; gap: 0.25rem; }
     .stock-status { font-weight: bold; }
@@ -62,6 +71,40 @@
         <input type="search" id="stock-search" placeholder="Search ingredients..." autocomplete="off">
         <div id="browser"></div>
     </aside>
+    <div id="stock-detail-backdrop" aria-hidden="true" hidden></div>
+    <aside id="stock-detail-drawer" role="dialog" aria-modal="true" aria-labelledby="stock-detail-title"
+           aria-describedby="stock-detail-summary" hidden>
+        <div class="drawer-heading">
+            <div>
+                <h2 id="stock-detail-title">Ingredient details</h2>
+                <span id="stock-detail-category" class="stock-card__category"></span>
+            </div>
+            <button type="button" id="close-stock-details">Close</button>
+        </div>
+        <p id="stock-detail-summary" class="stock-detail-summary"></p>
+        <form id="stock-detail-form">
+            <label>Packs left
+                <input type="number" id="stock-detail-packs" min="0" step="0.01" required>
+            </label>
+            <label>Size of one pack
+                <input type="number" id="stock-detail-pack-size" min="0.01" step="0.01" required>
+            </label>
+            <label>Unit
+                <select id="stock-detail-pack-unit">
+                    <option value="g">g</option>
+                    <option value="ml">ml</option>
+                    <option value="pc">pieces</option>
+                    <option value="tsp">teaspoons</option>
+                    <option value="tbsp">tablespoons</option>
+                    <option value="cup">cups</option>
+                </select>
+            </label>
+            <div class="stock-detail-actions">
+                <button type="submit">Save changes</button>
+                <button type="button" id="delete-stock-details">Delete ingredient</button>
+            </div>
+        </form>
+    </aside>
     <p id="status" role="status"></p>
 
     <section aria-labelledby="stock-heading">
@@ -94,5 +137,5 @@
         </form>
     </details>
 
-    <script type="module" src="{% static 'main_app/js/stock.js' %}?v=4"></script>
+    <script type="module" src="{% static 'main_app/js/stock.js' %}?v=5"></script>
 {% endblock %}
