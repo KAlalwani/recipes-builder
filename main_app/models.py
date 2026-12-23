@@ -21,6 +21,7 @@ class Meal(models.TextChoices):
 class Ingredient(models.Model):
     name = models.CharField(max_length=120, unique=True)
     description = models.TextField(blank=True)
+    image_url = models.CharField(max_length=1000, blank=True)
     category = models.CharField(max_length=60, blank=True) # e.g. meat, dairy, etc...
     base_unit = models.CharField(max_length=4, choices=Unit.choices, default=Unit.GRAM)
 
@@ -34,12 +35,14 @@ class Ingredient(models.Model):
 class DietTag(models.Model):
     name = models.CharField(max_length=120, unique=True)
     description = models.TextField(blank=True)
+    image_url = models.CharField(max_length=1000, blank=True)
 
     def __str__(self):
         return self.name
 
 class Tool(models.Model):
     name = models.CharField(max_length=120, unique=True)
+    image_url = models.CharField(max_length=1000, blank=True)
 
     def __str__(self):
         return self.name
@@ -115,6 +118,7 @@ class SuperMarket(models.Model):
     name = models.CharField(max_length=100, unique=True)
     country = models.CharField(max_length=3, default='BH')
     website = models.URLField(blank=True)
+    image_url = models.CharField(max_length=1000, blank=True)
 
     def __str__(self):
         return self.name

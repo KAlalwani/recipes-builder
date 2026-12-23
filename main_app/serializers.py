@@ -21,22 +21,37 @@ from .models import (
 )
 
 
+class ImageUrlField(serializers.CharField):
+    def to_representation(self, value):
+        if not value:
+            return ""
+        if value.startswith(("/", "//")) or "://" in value:
+            return value
+        return static(value)
+
+
 class IngredientSerializer(serializers.ModelSerializer):
+    image_url = ImageUrlField(max_length=1000, required=False, allow_blank=True)
+
     class Meta:
         model = Ingredient
-        fields = ["id", "name", "description", "category", "base_unit"]
+        fields = ["id", "name", "description", "category", "base_unit", "image_url"]
 
 
 class DietTagSerializer(serializers.ModelSerializer):
+    image_url = ImageUrlField(max_length=1000, required=False, allow_blank=True)
+
     class Meta:
         model = DietTag
-        fields = ["id", "name", "description"]
+        fields = ["id", "name", "description", "image_url"]
 
 
 class ToolSerializer(serializers.ModelSerializer):
+    image_url = ImageUrlField(max_length=1000, required=False, allow_blank=True)
+
     class Meta:
         model = Tool
-        fields = ["id", "name"]
+        fields = ["id", "name", "image_url"]
 
 
 class RecipeIngredientSerializer(serializers.ModelSerializer):
@@ -55,7 +70,7 @@ class RecipeStepSerializer(serializers.ModelSerializer):
 
 
 class RecipeSerializer(serializers.ModelSerializer):
-    image_url = serializers.SerializerMethodField()
+    image_url = ImageUrlField(max_length=1000, read_only=True)
     diet_tags = serializers.SlugRelatedField(many=True, read_only=True, slug_field="name")
     required_tools = serializers.SlugRelatedField(many=True, read_only=True, slug_field="name")
     ingredients = RecipeIngredientSerializer(source="recipe_ingredients", many=True, read_only=True)
@@ -74,13 +89,6 @@ class RecipeSerializer(serializers.ModelSerializer):
     def get_avg_rating(self, obj):
         value = getattr(obj, "avg_rating", None)
         return round(value, 1) if value is not None else None
-
-    def get_image_url(self, obj):
-        if not obj.image_url:
-            return ""
-        if obj.image_url.startswith(("/", "//")) or "://" in obj.image_url:
-            return obj.image_url
-        return static(obj.image_url)
 
     def get_review_count(self, obj):
         return getattr(obj, "review_count", None) or 0
@@ -104,9 +112,11 @@ class ReviewSerializer(serializers.ModelSerializer):
 
 
 class SuperMarketSerializer(serializers.ModelSerializer):
+    image_url = ImageUrlField(max_length=1000, required=False, allow_blank=True)
+
     class Meta:
         model = SuperMarket
-        fields = ["id", "name", "country", "website"]
+        fields = ["id", "name", "country", "website", "image_url"]
 
 
 class StoreProductSerializer(serializers.ModelSerializer):

@@ -9,6 +9,7 @@ from django.test import TestCase
 from django.templatetags.static import static
 
 from .models import (
+    DietTag,
     Ingredient,
     Recipe,
     RecipeIngredient,
@@ -17,9 +18,17 @@ from .models import (
     StoreProduct,
     SuperMarket,
     UserPreference,
+    Tool,
 )
 from .recipe_images import CUSTOM_RECIPE_IMAGE_PATHS, SPOONACULAR_RECIPE_IMAGE_PATHS
-from .serializers import RecipeIngredientSerializer, RecipeSerializer
+from .serializers import (
+    DietTagSerializer,
+    IngredientSerializer,
+    RecipeIngredientSerializer,
+    RecipeSerializer,
+    SuperMarketSerializer,
+    ToolSerializer,
+)
 from .services import build_grocery_list, generate_plan, swap_recipe
 
 
@@ -424,3 +433,18 @@ class RecipeImageTests(TestCase):
             machboos.image_url,
             CUSTOM_RECIPE_IMAGE_PATHS["Chicken Machboos"],
         )
+
+
+class EntityImageFieldTests(TestCase):
+    def test_image_paths_are_available_on_ingredients_tags_tools_and_markets(self):
+        path = "images/entities/example.png"
+        entities = [
+            (Ingredient.objects.create(name="Image ingredient", image_url=path), IngredientSerializer),
+            (DietTag.objects.create(name="Image diet", image_url=path), DietTagSerializer),
+            (Tool.objects.create(name="Image tool", image_url=path), ToolSerializer),
+            (SuperMarket.objects.create(name="Image market", image_url=path), SuperMarketSerializer),
+        ]
+
+        for entity, serializer_class in entities:
+            with self.subTest(entity=entity.__class__.__name__):
+                self.assertEqual(serializer_class(entity).data["image_url"], static(path))
