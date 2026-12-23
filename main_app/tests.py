@@ -5,6 +5,7 @@ from unittest.mock import Mock, patch
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
+from django.contrib.staticfiles.finders import find
 from django.test import TestCase
 from django.templatetags.static import static
 
@@ -448,3 +449,38 @@ class EntityImageFieldTests(TestCase):
         for entity, serializer_class in entities:
             with self.subTest(entity=entity.__class__.__name__):
                 self.assertEqual(serializer_class(entity).data["image_url"], static(path))
+
+    def test_command_assigns_matching_local_images_without_overwriting_existing_values(self):
+        flour = Ingredient.objects.create(name="All-purpose flour")
+        unpictured = Ingredient.objects.create(name="Ingredient without a local image")
+        diet_tag = DietTag.objects.create(name="Dairy-free")
+        tool = Tool.objects.create(name="Refrigerator")
+        masher = Tool.objects.create(name="Potato masher")
+        supermarket = SuperMarket.objects.create(name="LuLu Hypermarket")
+        custom_image = "https://example.com/custom.png"
+        Ingredient.objects.create(name="Custom image", image_url=custom_image)
+
+        call_command("assign_entity_images", stdout=StringIO())
+
+        flour.refresh_from_db()
+        unpictured.refresh_from_db()
+        diet_tag.refresh_from_db()
+        tool.refresh_from_db()
+        masher.refresh_from_db()
+        supermarket.refresh_from_db()
+        self.assertEqual(flour.image_url, "images/ingredients/all-purpose-flour.png")
+        self.assertIsNotNone(find(flour.image_url))
+        self.assertEqual(unpictured.image_url, "")
+        self.assertEqual(diet_tag.image_url, "images/diet_tags/dairy_free_tag.png")
+        self.assertEqual(tool.image_url, "images/tools/fridge.png")
+        self.assertEqual(masher.image_url, "images/tools/potato_smasher.png")
+        self.assertEqual(supermarket.image_url, "images/supermarkets/lulu.png")
+        self.assertEqual(Ingredient.objects.get(name="Custom image").image_url, custom_image)
+        self.assertEqual(
+            SuperMarket.objects.get(name="Al Helli").image_url,
+            "images/supermarkets/alhelli.png",
+        )
+        self.assertEqual(
+            SuperMarket.objects.get(name="Talabat Mart").image_url,
+            "images/supermarkets/talabat_mart.png",
+        )
