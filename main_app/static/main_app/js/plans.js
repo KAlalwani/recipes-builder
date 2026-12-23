@@ -4,6 +4,15 @@ import { el } from "./dom.js";
 const statusEl = document.getElementById("status");
 const plansEl = document.getElementById("plans-list");
 const emptyEl = document.getElementById("empty-message");
+const toggleEl = document.getElementById("plans-toggle");
+let plansExpanded = false;
+
+toggleEl.addEventListener("click", () => {
+  plansExpanded = !plansExpanded;
+  plansEl.classList.toggle("is-expanded", plansExpanded);
+  toggleEl.setAttribute("aria-expanded", String(plansExpanded));
+  toggleEl.textContent = plansExpanded ? "Show plans as a belt" : "Expand all plans";
+});
 
 function showStatus(message, isError = false) {
   statusEl.textContent = message;
@@ -14,6 +23,8 @@ function render(plans) {
   plansEl.replaceChildren();
   plansEl.hidden = plans.length === 0;
   emptyEl.hidden = plans.length > 0;
+  toggleEl.hidden = plans.length < 2;
+  plansEl.classList.toggle("is-expanded", plansExpanded);
   for (const plan of plans) {
     const card = el("article", undefined, { className: "saved-plan-card" });
     const heading = el("h2");
