@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block head %}
-<link rel="stylesheet" href="{% static 'css/plan.css' %}">
+<link rel="stylesheet" href="{% static 'css/plan.css' %}?v=2">
 <style>
     #status.error { color: #b00020; }
     #plan-meta { color: #555; }
@@ -18,7 +18,7 @@
             <button type="button" id="print-list">Print grocery list</button>
             <button type="button" id="print-recipes">Print recipes</button>
         </section>
-        <section id="plan-result"></section>
+        <section id="plan-result" class="plan-result-layout"></section>
         <section id="recipe-sheets"></section>
     </article>
     <script type="module" src="{% static 'main_app/js/plan_detail.js' %}?v=3"></script>
