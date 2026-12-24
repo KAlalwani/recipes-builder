@@ -105,7 +105,6 @@ function render(recipe) {
     });
     print.append(icon("M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"));
     print.addEventListener("click", () => window.print());
-    content.append(print);
     if (recipe.image_url) {
         const photo = el("div", undefined, { className: "recipe-photo" });
         photo.append(el("img", undefined, {
@@ -178,7 +177,9 @@ function render(recipe) {
     });
     servingsLabel.className = "servings-control";
     servingsLabel.append(servingsInput);
-    info.append(servingsLabel);
+    const contentControls = el("div", undefined, { className: "recipe-content-controls" });
+    contentControls.append(print, servingsLabel);
+    content.append(contentControls);
 
     const ingredientHeading = el("div", undefined, { className: "ingredient-heading" });
     ingredientHeading.append(el("h2", "Ingredients"));

@@ -12,7 +12,7 @@
     #plans-list[hidden] { display: none; }
     #plans-list.is-expanded { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); overflow-x: visible; }
     .saved-plan-card { position: relative; display: flex; flex: 0 0 min(78vw, 16.5rem); flex-direction: column; align-items: center; gap: 0.2rem; min-width: 0; min-height: 25rem; border: 0; border-radius: 0; padding: 2rem 0.75rem 1rem; overflow: visible; background: transparent url("{% static 'images/assets/note.png' %}") center / 100% 100% no-repeat; box-shadow: none; scroll-snap-align: start; }
-    .saved-plan-card::before { position: absolute; top: -0.3rem; left: 50%; width: 1rem; height: 1rem; content: ""; background: var(--secondary); border-radius: 50%; transform: translateX(-50%); }
+    .saved-plan-card::before { content: none; }
     .saved-plan-card__preview { display: grid; place-items: center; align-self: center; width: 100%; height: 12.5rem; min-height: 12.5rem; margin: 0.35rem auto 0; color: inherit; text-decoration: none; }
     .saved-plan-card__image { width: 12.5rem; height: 12.5rem; object-fit: contain; border-radius: 50%; filter: drop-shadow(0 5px 7px rgb(66 45 28 / 13%)); }
     .saved-plan-card__placeholder { color: #666; }

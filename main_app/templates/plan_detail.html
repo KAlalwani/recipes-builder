@@ -5,7 +5,14 @@
 <link rel="stylesheet" href="{% static 'css/plan.css' %}?v=9">
 <style>
     #status.error { color: var(--primary); }
-    #plan-meta { color: #555; }
+    #plan-meta { display: flex; justify-content: flex-start; align-items: center; gap: 0.75rem; margin: 0.35rem 0 1rem; color: var(--muted); }
+    .saved-plan-heading { display: inline-flex; align-items: flex-end; justify-content: flex-start; gap: 0.5rem; max-width: 100%; }
+    .saved-plan-title { margin-bottom: 0; padding-right: 0; flex: 1 1 auto; }
+    .saved-plan-heading .saved-plan-date { position: static; flex: 0 0 auto; margin-bottom: 0.35rem; color: var(--primary); font-family: var(--font-accent); font-size: 1rem; white-space: nowrap; }
+    #plan-meta .saved-plan-store { padding: 0.2rem 0.35rem; color: var(--secondary); }
+    #plan-actions { align-items: center; }
+    #plan-actions .saved-plan-servings { margin-right: 0.25rem; color: var(--secondary); font-family: var(--font-display); font-size: 0.78rem; line-height: 1; }
+    #plan-meta .saved-plan-store { line-height: 1; }
 </style>
 {% endblock head %}
 

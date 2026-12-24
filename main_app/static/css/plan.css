@@ -11,14 +11,14 @@
 .plan-result-layout > .plan-days { grid-column: 1; }
 .plan-result-layout > .grocery { grid-column: 2; min-width: 0; overflow-x: auto; }
 /* Let the grocery list set the grid row; meal content scrolls within that height. */
-.plan-days { align-self: stretch; display: flex; flex-direction: column; min-width: 0; min-height: 40rem; height: 100%; overflow: hidden; contain: layout paint; }
+.plan-days { align-self: stretch; display: flex; flex-direction: column; min-width: 0; min-height: 100%; height: auto; overflow: hidden; contain: layout paint; }
 .plan-days > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .meal-belt {
   position: relative;
   display: block;
   flex: 1 1 auto;
   height: 100%;
-  min-height: 28rem;
+  min-height: 0;
   overflow: hidden;
   padding: 0;
   background-color: #fff8f1;
@@ -38,10 +38,10 @@
   to { transform: translateY(-100%); }
 }
 .meal-day-group { position: relative; display: grid; gap: 0.65rem; padding-top: 2rem; scroll-snap-align: start; }
-.meal-day-group h3 { position: absolute; z-index: 6; top: 0.15rem; left: 50%; width: auto; height: auto; margin: 0; padding: 0.28rem 0.65rem; overflow: visible; clip: auto; color: #fff; background: var(--primary); border-radius: 999px; box-shadow: 0 3px 10px rgb(66 45 28 / 14%); font-family: var(--font-body); font-size: 0.82rem; line-height: 1; white-space: nowrap; transform: translateX(-50%); }
+.meal-day-group h3 { position: absolute; z-index: 6; top: 0.1rem; left: 50%; width: auto; height: auto; margin: 0; padding: 0.34rem 0.75rem; overflow: visible; clip: auto; color: #fff; background: var(--secondary); border-radius: 999px; box-shadow: 0 3px 10px rgb(66 45 28 / 14%); font-family: var(--font-body); font-size: 0.95rem; line-height: 1; white-space: nowrap; transform: translateX(-50%); }
 .meal-card { display: grid; gap: 0.35rem; border: 0; padding: 0; background: transparent; }
 .meal-card__slot { display: none; }
-.meal-card__recipe { position: relative; display: block; min-height: 13.5rem; min-width: 0; overflow: hidden; border-radius: 50%; font-weight: 600; color: #fff; }
+.meal-card__recipe { position: relative; display: block; min-height: 13.5rem; min-width: 0; overflow: hidden; border-radius: 0.9rem; font-weight: 600; color: #fff; }
 .meal-card__recipe-title { min-width: 0; overflow-wrap: anywhere; }
 .meal-card__image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: 12px; background: transparent; }
 .meal-card__overlay {

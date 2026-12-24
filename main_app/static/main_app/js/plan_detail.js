@@ -55,8 +55,13 @@ async function init() {
     saved = await getSavedPlan(planId);
     state = stateFromJson(saved.list_state);
     document.title = saved.name;
-    root.prepend(el("h1", saved.name));
     const when = new Date(saved.created_at).toLocaleDateString();
+    const titleRow = el("div", undefined, { className: "saved-plan-heading" });
+    titleRow.append(
+      el("h1", saved.name, { className: "saved-plan-title" }),
+      el("span", when, { className: "saved-plan-date" }),
+    );
+    root.prepend(titleRow);
     const meta = document.getElementById("plan-meta");
     const store = el("span", undefined, { className: "saved-plan-store" });
     if (saved.supermarket_image_url) {
@@ -68,10 +73,12 @@ async function init() {
     }
     store.append(el("span", saved.supermarket_name ?? "no store"));
     meta.replaceChildren(
-      `Saved ${when} · `,
       store,
-      ` · ${saved.servings} serving(s) per meal. Prices are as they were when you saved this plan. Your ticks are saved automatically.`,
     );
+    const actions = document.getElementById("plan-actions");
+    actions.prepend(el("span", `${saved.servings} serving${saved.servings === 1 ? "" : "s"} per meal`, {
+      className: "saved-plan-servings",
+    }));
     document.getElementById("plan-actions").hidden = false;
     draw();
   } catch (error) {
