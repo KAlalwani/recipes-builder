@@ -41,18 +41,18 @@
     #plan-loader { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: var(--background); }
     #plan-loader[hidden] { display: none; }
     .plan-loader__content { display: grid; justify-items: center; gap: 1.25rem; }
-    .plan-loader__scene { position: relative; width: 13rem; height: 13rem; }
-    .plan-loader__pot { position: absolute; right: 1.5rem; bottom: 0.5rem; left: 1.5rem; width: 10rem; height: 8rem; object-fit: contain; }
-    .plan-loader__spoon { position: absolute; z-index: 2; top: 0; left: 6rem; width: 6rem; height: 8rem; object-fit: contain; transform: rotate(180deg); transform-origin: 45% 90%; animation: stir-spoon 0.85s ease-in-out infinite alternate; }
-    .plan-loader__food { position: absolute; z-index: 3; top: -2.5rem; width: 4rem; height: 4rem; object-fit: contain; animation: fall-food 1.35s ease-in infinite; }
-    .plan-loader__food--one { left: 3rem; animation-delay: 0s; }
-    .plan-loader__food--two { left: 7rem; animation-delay: 0.35s; }
-    .plan-loader__food--three { right: 2rem; animation-delay: 0.7s; }
+    .plan-loader__scene { position: relative; width: 13rem; height: 13rem; overflow: visible; }
+    .plan-loader__pot { position: absolute; z-index: 3; right: 1.5rem; bottom: 0.5rem; left: 1.5rem; width: 10rem; height: 8rem; object-fit: contain; }
+    .plan-loader__spoon { position: absolute; z-index: 2; top: -0.75rem; left: 4.1rem; width: 6rem; height: 8rem; object-fit: contain; transform: rotate(180deg); transform-origin: 50% 100%; animation: stir-spoon 0.85s ease-in-out infinite alternate; }
+    .plan-loader__food { position: absolute; z-index: 1; top: -52vh; width: 4rem; height: 4rem; object-fit: contain; animation: fall-food 1.9s cubic-bezier(.3, .1, .85, .6) infinite; }
+    .plan-loader__food--one { left: 4.5rem; animation-delay: 0s; }
+    .plan-loader__food--two { left: 5.75rem; animation-delay: 0.35s; }
+    .plan-loader__food--three { left: 7rem; animation-delay: 0.7s; }
     #plan-loader[data-scene="stir"] .plan-loader__food { display: none; }
     #plan-loader[data-scene="fall"] .plan-loader__spoon { display: none; }
     .plan-loader__content p { margin: 0; color: var(--secondary); font-family: var(--font-display); font-size: clamp(1.5rem, 4vw, 2.5rem); }
-    @keyframes stir-spoon { from { transform: rotate(166deg); } to { transform: rotate(198deg); } }
-    @keyframes fall-food { 0% { transform: translateY(-1rem) rotate(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(7.5rem) rotate(220deg); opacity: 0; } }
+    @keyframes stir-spoon { from { transform: rotate(168deg); } to { transform: rotate(192deg); } }
+    @keyframes fall-food { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(calc(52vh + 6rem)) rotate(220deg); opacity: 1; } }
     @media (max-width: 34rem) {
         #plan-form .inline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         #diet-options, #tool-options { grid-template-columns: repeat(3, minmax(5rem, 1fr)); }
