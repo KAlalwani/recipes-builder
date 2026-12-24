@@ -46,7 +46,7 @@
     .plan-loader__content { display: grid; justify-items: center; gap: 1.5rem; }
     .plan-loader__scene { --size: min(24rem, 90vw, 65vh); position: relative; width: var(--size); height: var(--size); }
     .plan-loader__pot { position: absolute; z-index: 3; bottom: 2%; left: 7%; width: 86%; height: 64%; object-fit: contain; object-position: bottom; }
-    .plan-loader__spoon { position: absolute; z-index: 2; top: -4%; left: 26%; width: 48%; height: 66%; object-fit: contain; animation: stir-spoon 0.8s ease-in-out infinite alternate; }
+    .plan-loader__spoon { position: absolute; z-index: 2; top: 10%; left: 26%; width: 48%; height: 66%; object-fit: contain; animation: stir-spoon 0.8s ease-in-out infinite alternate; }
     .plan-loader__food { position: absolute; z-index: 1; top: 40%; width: 28%; height: 28%; object-fit: contain; opacity: 0; animation: fall-food 1.8s cubic-bezier(.4, 0, .9, .6) infinite; }
     .plan-loader__food--one { left: 24%; }
     .plan-loader__food--two { left: 36%; animation-delay: 0.6s; }
@@ -109,7 +109,6 @@
             <label>Maximum calories per person per day (optional)
                 <input type="number" name="max_calories_per_day" min="1" step="1" placeholder="No limit">
             </label>
-            <small>Meal calories are summed per serving each day. Recipes without calorie information are excluded.</small>
             <fieldset>
                 <legend>Dietary restrictions</legend>
                 <div id="diet-options"></div>
