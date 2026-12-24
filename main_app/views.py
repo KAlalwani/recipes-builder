@@ -2,7 +2,7 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.shortcuts import redirect, render, get_object_or_404
-from .models import Recipe, SavedPlan
+from .models import DietTag, PROFILE_ICON_CHOICES, Recipe, SavedPlan, SuperMarket, Tool, UserPreference
 
 
 def home(request):
@@ -17,12 +17,30 @@ def signup(request):
         form = UserCreationForm(request.POST)
         if form.is_valid():
             user = form.save()
+            preference = UserPreference.objects.create(
+                user=user,
+                profile_icon=request.POST.get("profile_icon", ""),
+                preferred_supermarket=SuperMarket.objects.filter(id=request.POST.get("supermarket")).first(),
+                budget_bd=request.POST.get("budget") or None,
+                servings=request.POST.get("servings") or 1,
+            )
+            preference.dietary_restrictions.set(request.POST.getlist("diet"))
+            preference.avalibale_tools.set(request.POST.getlist("tool"))
             login(request, user)
             return redirect('/dashboard')
     else:
         form = UserCreationForm()
 
-    return render(request, 'registration/signup.html', {'form': form})
+    return render(request, 'registration/signup.html', {
+        'form': form,
+        'profile_icons': PROFILE_ICON_CHOICES,
+        'supermarkets': sorted(
+            SuperMarket.objects.all(),
+            key=lambda store: (store.name != "Estimated (placeholder)", store.name.casefold()),
+        ),
+        'diet_tags': DietTag.objects.order_by("name"),
+        'tools': Tool.objects.order_by("name"),
+    })
 
 def recipes(request):
     return render(request, 'recipes.html')

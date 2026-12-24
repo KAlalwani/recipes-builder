@@ -21,7 +21,7 @@
     #recipe .recipe-info-card--tags { order: 5; grid-column: 2; grid-row: 5; align-self: start; padding-top: 0.7rem; }
     #recipe .recipe-info-card--tags h2 { font-size: 0.72rem; text-align: center; }
     #recipe .recipe-info-card--servings { display: none; }
-    #recipe .recipe-info-card--meta { display: flex !important; justify-content: center; align-items: center; flex-wrap: wrap; gap: 0.6rem 1rem; grid-column: 1 / -1; }
+    #recipe .recipe-info-card--meta { display: flex !important; justify-content: center; align-items: center; flex-wrap: wrap; gap: 0.6rem 1rem; grid-column: 1 / -1; width: 100%; box-sizing: border-box; padding: 0.65rem 0.75rem; border: 1px solid rgb(58 101 39 / 30%); border-radius: 0.65rem; background: var(--surface); }
     #recipe .recipe-info-card--meta p { margin: 0; }
     #recipe .recipe-info-card--meta .servings-control { display: inline-flex; align-items: center; visibility: visible; gap: 0.35rem; font-size: 0.9rem; }
     #recipe .recipe-info-card--meta #servings-input { display: inline-block; width: 3.5rem; min-width: 3.5rem; padding: 0.25rem 0.35rem; background: var(--surface); }
@@ -61,7 +61,7 @@
     #recipe .recipe-steps li { display: grid; grid-template-columns: 2.9rem minmax(0, 1fr); gap: 0.7rem; align-items: start; margin: 0; color: var(--secondary); font-family: var(--font-body); font-size: 1.05rem; line-height: 1.55; }
     #recipe .recipe-step-number { display: grid; place-items: start center; width: 2.9rem; height: auto; color: var(--secondary); background: transparent; border-radius: 0; font-family: var(--font-display); font-size: 2.1rem; font-weight: 400; line-height: 0.92; }
     #recipe .icon-control { width: 2.75rem; height: 2.75rem; min-height: 2.75rem; padding: 0.55rem; border: 0; border-radius: 50%; color: var(--primary); background: transparent; box-shadow: none; }
-    #recipe .recipe-content-controls { position: absolute; top: 0.5rem; right: 0; display: flex; align-items: center; gap: 0.45rem; }
+    #recipe .recipe-content-controls { position: absolute; top: 0.5rem; right: 0; left: 0; display: flex; align-items: center; justify-content: center; gap: 0.45rem; }
     #recipe .recipe-content-controls .icon-control { position: static; }
     #recipe .recipe-content-controls .servings-control { display: inline-flex; align-items: center; gap: 0.35rem; color: var(--muted); }
     #recipe .recipe-content-controls #servings-input { width: 3.5rem; }

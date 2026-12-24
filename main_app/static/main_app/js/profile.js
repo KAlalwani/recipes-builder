@@ -8,6 +8,7 @@ import { fillImageOptions, fillSupermarketOptions } from "./choices.js?v=1";
 
 const PROFILE_ICONS = [
   ["apple", "Apple"],
+  ["blueberry", "Blueberry"],
   ["coconut", "Coconut"],
   ["dragon_fruit", "Dragon fruit"],
   ["kiwi", "Kiwi"],
@@ -15,6 +16,7 @@ const PROFILE_ICONS = [
   ["lime", "Lime"],
   ["onion", "Onion"],
   ["papay", "Papaya"],
+  ["peach", "Peach"],
   ["pineapple", "Pineapple"],
   ["strawberry", "Strawberry"],
   ["tomato", "Tomato"],

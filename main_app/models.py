@@ -159,6 +159,7 @@ class Price(models.Model):
 # ----------- Users -----------
 PROFILE_ICON_CHOICES = (
     ("apple", "Apple"),
+    ("blueberry", "Blueberry"),
     ("coconut", "Coconut"),
     ("dragon_fruit", "Dragon fruit"),
     ("kiwi", "Kiwi"),
@@ -166,6 +167,7 @@ PROFILE_ICON_CHOICES = (
     ("lime", "Lime"),
     ("onion", "Onion"),
     ("papay", "Papaya"),
+    ("peach", "Peach"),
     ("pineapple", "Pineapple"),
     ("strawberry", "Strawberry"),
     ("tomato", "Tomato"),

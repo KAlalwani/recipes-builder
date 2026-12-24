@@ -1,13 +1,145 @@
 {% extends 'base.html' %}
-{% block title %}Sign up | Django Starter{% endblock %}
+{% load static %}
+{% block head %}
+<style>
+    .auth-card.signup-card { width: min(100%, 48rem); }
+    .signup-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+    .signup-grid .wide { grid-column: 1 / -1; }
+    .signup-grid > label, .signup-grid legend { color: var(--secondary); font-family: var(--font-display); font-weight: 400; }
+    .signup-grid > label input, .signup-grid > label select { color: var(--ink); font-family: var(--font-body); }
+    .signup-profile-icons { grid-column: 1 / -1; }
+    .signup-username { grid-column: 1 / -1; }
+    .signup-supermarket-field { grid-column: 1 / -1; }
+    .signup-servings { grid-column: 1 / -1; display: grid; justify-items: stretch; gap: 0.75rem; padding: 0.85rem; border: 1px solid rgb(58 101 39 / 35%); border-radius: 0.75rem; background: var(--surface); text-align: left; }
+    .signup-servings legend { padding: 0 0.5rem; color: var(--secondary); font-family: var(--font-display); font-size: 1rem; }
+    .signup-serving-people, .signup-serving-input { justify-self: stretch; width: 100%; }
+    .signup-serving-people { justify-content: center; }
+    .signup-serving-input { display: flex; justify-content: center; }
+    .signup-serving-people { display: flex; justify-content: center; align-items: center; gap: 0.25rem; }
+    .signup-serving-person, .signup-serving-more { width: 2.75rem; height: 2.75rem; min-height: 0; padding: 0.2rem; border: 0; background: transparent; box-shadow: none; }
+    .signup-serving-person:hover, .signup-serving-person:focus-visible { color: inherit; background: transparent; box-shadow: none; outline: 0; transform: none; }
+    .signup-serving-more { display: grid; place-items: center; color: var(--secondary); font-family: var(--font-display); font-size: 1.25rem; }
+    .signup-serving-person img { width: 100%; height: 100%; object-fit: contain; filter: grayscale(1); opacity: 0.35; }
+    .signup-serving-person.is-filled img { filter: none; opacity: 1; }
+    .signup-serving-input { display: flex; justify-content: center; }
+    .signup-serving-input input { width: 5rem; text-align: center; }
+    .signup-icons, .signup-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(5rem, 1fr)); gap: 0.8rem; }
+    .signup-choice { position: relative; display: grid; place-items: center; min-height: 4.75rem; padding: 0.4rem; cursor: pointer; }
+    .signup-choice input { position: absolute; opacity: 0; }
+    .signup-choice img { width: 4rem; height: 4rem; object-fit: contain; filter: grayscale(1); opacity: 0.45; transition: filter 120ms ease, opacity 120ms ease; }
+    .signup-choice:has(input:checked) img { filter: none; opacity: 1; }
+    .signup-choice span { position: absolute; bottom: -0.1rem; padding: 0.1rem 0.3rem; color: #fff; background: rgb(36 31 27 / 88%); border-radius: 0.25rem; font-size: 0.7rem; opacity: 0; }
+    .signup-choice:hover span, .signup-choice:focus-within span { opacity: 1; }
+    .signup-supermarkets .signup-choice__icon { position: static; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; color: var(--primary); background: transparent; border: 2px solid currentColor; border-radius: 50%; font-family: var(--font-display); font-size: 1.5rem; opacity: 1; }
+    .auth-card .helptext, .auth-card ul.errorlist, .auth-card .errorlist + p { display: none; }
+    @media (max-width: 34rem) { .signup-grid { grid-template-columns: minmax(0, 1fr); } .signup-grid .wide { grid-column: 1; } }
+</style>
+{% endblock %}
 {% block content %}
-<section class="card auth-card">
+<section class="card auth-card signup-card">
     <h1>Create an account</h1>
     <form method="post" action="/signup/">
         {% csrf_token %}
-        {{ form.as_p }}
+        <div class="signup-grid">
+            <label class="signup-username">Username {{ form.username }}</label>
+            <label class="signup-profile-icons">Profile icon
+                <div class="signup-icons">
+                    {% for value, label in profile_icons %}
+                    <label class="signup-choice" title="{{ label }}">
+                        <input type="radio" name="profile_icon" value="{{ value }}">
+                        <img src="{% static 'images/profile_icons/' %}{{ value }}.png" alt="">
+                        <span>{{ label }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </label>
+            <label>Password {{ form.password1 }}</label>
+            <label>Confirm password {{ form.password2 }}</label>
+            <fieldset class="signup-supermarket-field">
+                <legend>My supermarket</legend>
+                <div class="signup-options signup-supermarkets">
+                    <label class="signup-choice" title="No preference">
+                        <input type="radio" name="supermarket" value="" checked>
+                        <span class="signup-choice__icon" aria-hidden="true">∅</span>
+                        <span>No preference</span>
+                    </label>
+                    {% for store in supermarkets %}
+                    <label class="signup-choice" title="{{ store.name }}">
+                        <input type="radio" name="supermarket" value="{{ store.id }}">
+                        {% if store.image_url %}
+                            <img src="{% static store.image_url %}" alt="">
+                        {% else %}
+                            <span class="signup-choice__icon" aria-hidden="true">≈</span>
+                        {% endif %}
+                        <span>{{ store.name }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <fieldset class="signup-servings">
+                <legend>Servings per meal</legend>
+                <span class="signup-serving-people" id="signup-serving-people" aria-hidden="true"></span>
+                <span class="signup-serving-input"><input type="number" name="servings" min="1" value="1"></span>
+            </fieldset>
+            <label class="wide">Budget per plan in BD <input type="number" name="budget" min="0" step="0.001"></label>
+            <fieldset class="wide">
+                <legend>Dietary restrictions</legend>
+                <div class="signup-options">
+                    {% for tag in diet_tags %}
+                    <label class="signup-choice" title="{{ tag.name }}">
+                        <input type="checkbox" name="diet" value="{{ tag.id }}">
+                        {% if tag.image_url %}<img src="{% static tag.image_url %}" alt="">{% endif %}
+                        <span>{{ tag.name }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <fieldset class="wide">
+                <legend>Kitchen tools I have</legend>
+                <div class="signup-options">
+                    {% for tool in tools %}
+                    <label class="signup-choice" title="{{ tool.name }}">
+                        <input type="checkbox" name="tool" value="{{ tool.id }}">
+                        {% if tool.image_url %}<img src="{% static tool.image_url %}" alt="">{% endif %}
+                        <span>{{ tool.name }}</span>
+                    </label>
+                    {% endfor %}
+                </div>
+            </fieldset>
+        </div>
         <button type="submit">Sign up</button>
     </form>
     <p>Already have an account? <a href="/auth/login">Log in</a>.</p>
 </section>
+<script>
+    const signupServings = document.querySelector('[name="servings"]');
+    const signupPeople = document.getElementById('signup-serving-people');
+    const personUrl = "{% static 'images/assets/person_eating.png' %}";
+    function renderSignupPeople() {
+        signupPeople.replaceChildren();
+        const count = Math.max(1, Number(signupServings.value) || 1);
+        for (let index = 1; index <= 8; index++) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = `signup-serving-person${index <= count ? ' is-filled' : ''}`;
+            const image = document.createElement('img');
+            image.src = personUrl;
+            image.alt = '';
+            button.append(image);
+            button.addEventListener('click', () => {
+                signupServings.value = String(index);
+                renderSignupPeople();
+            });
+            signupPeople.append(button);
+        }
+        if (count > 8) {
+            const more = document.createElement('span');
+            more.className = 'signup-serving-more';
+            more.textContent = `+${count - 8}`;
+            signupPeople.append(more);
+        }
+    }
+    signupServings.addEventListener('input', renderSignupPeople);
+    renderSignupPeople();
+</script>
 {% endblock %}
