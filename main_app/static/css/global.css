@@ -331,6 +331,7 @@ button.image-only-chip:active {
 }
 .star-icon--empty { opacity: 0.28; filter: grayscale(1); }
 .star-icon--single { width: 1.15rem; height: 1.15rem; margin-right: 0.2rem; }
+.star-icon:not(.star-icon--empty) { filter: none; opacity: 1; }
 .star-picker {
     display: inline-flex;
     gap: 0.15rem;

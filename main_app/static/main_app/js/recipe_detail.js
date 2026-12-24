@@ -96,7 +96,9 @@ function render(recipe) {
     root.append(layout);
     layout.append(sidebar, content);
 
-    content.append(el("h1", recipe.title));
+    const titleRow = el("div", undefined, { className: "recipe-title-row" });
+    titleRow.append(el("h1", recipe.title));
+    content.append(titleRow);
     const print = el("button", undefined, {
         type: "button",
         className: "icon-control no-print",
@@ -178,8 +180,9 @@ function render(recipe) {
     servingsLabel.className = "servings-control";
     servingsLabel.append(servingsInput);
     const contentControls = el("div", undefined, { className: "recipe-content-controls" });
-    contentControls.append(print, servingsLabel);
+    contentControls.append(print);
     content.append(contentControls);
+    info.append(servingsLabel);
 
     const ingredientHeading = el("div", undefined, { className: "ingredient-heading" });
     ingredientHeading.append(el("h2", "Ingredients"));
@@ -238,7 +241,6 @@ function render(recipe) {
     });
     renderIngredients();
 
-    content.append(el("h2", `${recipe.steps.length} step${recipe.steps.length === 1 ? "" : "s"}`));
     if (recipe.steps.length === 0) {
         content.append(el("p", "No steps listed for this recipe."));
     } else {
@@ -264,16 +266,12 @@ async function loadReviews() {
         const reviews = await getReviews({ recipe: recipeId });
         section.replaceChildren(el("h2", "Ratings and comments"));
 
-        if (reviews.length === 0) {
-            section.append(el("p", "No ratings yet."));
-        } else {
+        if (reviews.length > 0) {
             const average = reviews.reduce((sum, r) => sum + r.stars, 0) / reviews.length;
-            const summary = el("p");
-            summary.append(
-                starIcon("star-icon--single"),
-                ` ${average.toFixed(1)} from ${reviews.length} rating${reviews.length === 1 ? "" : "s"}`,
-            );
-            section.append(summary);
+            const titleRating = root.querySelector(".recipe-title-row .recipe-title-rating")
+                ?? el("span", undefined, { className: "recipe-title-rating" });
+            titleRating.replaceChildren(starIcon("star-icon--single"), average.toFixed(1));
+            root.querySelector(".recipe-title-row").append(titleRating);
         }
 
         const mine = reviews.find((r) => r.mine);
@@ -285,12 +283,40 @@ async function loadReviews() {
             section.append(prompt);
         }
 
-        for (const review of reviews) {
+        for (const review of reviews.filter((entry) => !entry.mine)) {
             const item = el("div", undefined, { className: "review" });
             item.append(starRating(review.stars),
                         ` ${review.username}${review.mine ? " (you)" : ""} · ${new Date(review.updated_at).toLocaleDateString()}`);
             if (review.comment) item.append(el("p", review.comment));
             section.append(item);
+        }
+        if (reviews.some((review) => review.comment)) {
+            const showComments = el("button", "View comments", { type: "button", className: "comments-popup-button" });
+            showComments.addEventListener("click", () => {
+                const dialog = el("dialog", undefined, { className: "comments-dialog" });
+                dialog.append(el("h2", "Comments"));
+                for (const review of reviews.filter((entry) => entry.comment)) {
+                    const item = el("article", undefined, { className: "review" });
+                    item.append(
+                        el("strong", review.username),
+                        starRating(review.stars),
+                        el("p", review.comment),
+                    );
+                    dialog.append(item);
+                }
+                const close = el("button", "Close", { type: "button" });
+                close.addEventListener("click", () => dialog.close());
+                dialog.append(close);
+                dialog.addEventListener("click", (event) => {
+                    if (event.target === dialog) dialog.close();
+                });
+                dialog.addEventListener("close", () => dialog.remove());
+                section.append(dialog);
+                dialog.showModal();
+            });
+            const actionRow = section.querySelector(".comment-delete-row, .review-actions");
+            if (actionRow) actionRow.append(showComments);
+            else section.append(showComments);
         }
     } catch (error) {
         section.replaceChildren(el("p", error.message, { className: "error" }));
@@ -308,7 +334,15 @@ function reviewForm(mine) {
     const save = el("button", mine ? "Update rating" : "Save rating", { type: "submit" });
     const actions = el("div", undefined, { className: "review-actions" });
     actions.append(save);
-    form.append(ratingInput, comment, actions);
+    form.append(ratingInput);
+    if (mine?.comment) {
+        const existing = el("div", undefined, { className: "my-comment" });
+        existing.append(el("p", mine.comment));
+        comment.hidden = true;
+        form.append(existing);
+    }
+    form.append(comment);
+    if (!mine?.comment) form.append(actions);
     if (mine) {
         const remove = el("button", undefined, {
             type: "button",
@@ -320,9 +354,26 @@ function reviewForm(mine) {
         remove.addEventListener("click", async () => {
             try { await deleteReview(mine.id); await loadReviews(); } catch (error) { statusEl.textContent = error.message; statusEl.className = "error"; }
         });
-        actions.append(remove);
+        if (!mine.comment) actions.append(remove);
+        else {
+            const deleteRow = el("div", undefined, { className: "comment-delete-row" });
+            deleteRow.append(remove);
+            form.append(deleteRow);
+        }
     }
-    form.append(el("small", "Your ratings affect your meal plans: 4-5 stars make a recipe show up more often, 1-2 stars less often."));
+    const ratingHelp = el("span", undefined, { className: "rating-help", tabIndex: 0 });
+    ratingHelp.append(
+        el("span", "i", { className: "rating-help__icon", ariaHidden: "true" }),
+        el("span",
+            "Your ratings affect your meal plans: 4-5 stars make a recipe show up more often, 1-2 stars less often.",
+            { className: "rating-help__text" }),
+    );
+    ratingHelp.setAttribute("aria-label",
+        "Your ratings affect your meal plans: 4-5 stars make a recipe show up more often, 1-2 stars less often.");
+    if (mine?.comment) {
+        const deleteRow = form.querySelector(".comment-delete-row");
+        deleteRow.append(ratingHelp);
+    } else actions.append(ratingHelp);
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
         try {

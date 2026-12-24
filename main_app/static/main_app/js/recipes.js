@@ -60,7 +60,14 @@ function card(recipe) {
         link.append(el("img", undefined, { src: recipe.image_url, alt: "", loading: "lazy" }));
     }
     const content = el("div", undefined, { className: "card__content" });
-    content.append(el("h3", recipe.title));
+    const heading = el("div", undefined, { className: "card__heading" });
+    heading.append(el("h3", recipe.title));
+    if (recipe.review_count > 0) {
+        const rating = el("span", undefined, { className: "rating card__heading-rating" });
+        rating.append(starIcon("star-icon--single"), `${recipe.avg_rating}`);
+        heading.append(rating);
+    }
+    content.append(heading);
     const calories = recipe.calories_per_serving ? ` · ~${recipe.calories_per_serving} kcal` : "";
     const stepCount = recipe.steps?.length ?? 0;
     content.append(el(
@@ -68,11 +75,6 @@ function card(recipe) {
         `${capitalize(recipe.meal_type)} · ${recipe.prep_time_min} min · ${recipe.servings} servings · ${stepCount} step${stepCount === 1 ? "" : "s"}${calories}`,
         { className: "meta" },
     ));
-    if (recipe.review_count > 0) {
-        const rating = el("p", undefined, { className: "rating" });
-        rating.append(starIcon("star-icon--single"), `${recipe.avg_rating} (${recipe.review_count})`);
-        content.append(rating);
-    }
     if (recipe.diet_tags.length > 0) {
         const tagList = el("div", undefined, { className: "card__tags" });
         for (const name of recipe.diet_tags) {

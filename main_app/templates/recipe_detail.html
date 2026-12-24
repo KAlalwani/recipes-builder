@@ -10,6 +10,9 @@
     #recipe .recipe-sidebar::before { position: absolute; z-index: -1; inset: 0 -1rem 0; content: ""; background: url("{% static 'images/assets/blanket.png' %}") left top / auto repeat; opacity: 0.72; }
     #recipe .recipe-content { position: relative; min-width: 0; padding-top: 0.15rem; }
     #recipe .recipe-content > h1 { margin: 0 3rem 1.15rem 0; color: var(--primary); font-family: var(--font-display); font-size: clamp(2.5rem, 5.8vw, 5rem); line-height: 0.92; text-align: left; letter-spacing: -0.025em; }
+    #recipe .recipe-title-row { display: flex; align-items: center; gap: 0.65rem; }
+    #recipe .recipe-title-row h1 { min-width: 0; margin: 0; flex: 0 1 auto; color: var(--primary); font-family: var(--font-display); }
+    #recipe .recipe-title-rating { display: inline-flex; align-items: center; flex: 0 0 auto; color: var(--primary); font-family: var(--font-display); font-size: 1.1rem; white-space: nowrap; }
     #recipe .recipe-photo { position: relative; grid-column: 1 / -1; min-height: 18rem; }
     #recipe .recipe-photo::before { position: absolute; right: -1.5rem; bottom: -0.7rem; left: -1.5rem; height: 8.25rem; content: ""; background-color: #fff8f1; background-image: linear-gradient(90deg, rgb(146 48 47 / 58%) 50%, transparent 50%), linear-gradient(rgb(146 48 47 / 58%) 50%, transparent 50%); background-size: 1.15rem 1.15rem; opacity: 0.72; transform: rotate(-0.8deg); }
     #recipe img.photo { position: relative; z-index: 1; display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: contain; filter: drop-shadow(0 12px 13px rgb(55 30 18 / 14%)); }
@@ -55,7 +58,7 @@
     #recipe .ingredient-card .ingredient-amount { position: absolute; z-index: 2; right: 0.2rem; bottom: 1.7rem; min-width: 2.3rem; min-height: 2.3rem; display: grid; place-items: center; padding: 0.22rem; color: #fff; background: var(--primary); border: 0; border-radius: 50%; box-shadow: 0 3px 8px rgb(66 45 28 / 14%); font-family: var(--font-display); font-size: 0.58rem; line-height: 1.05; text-align: center; white-space: nowrap; transform: rotate(-5deg); }
     #recipe .recipe-content > h2 { margin: 0.9rem 0 0.65rem; color: var(--secondary); font-size: 1.05rem; text-align: left; }
     #recipe .recipe-steps { display: grid; gap: 1.05rem; list-style: none; padding: 0; }
-    #recipe .recipe-steps li { display: grid; grid-template-columns: 2.9rem minmax(0, 1fr); gap: 0.7rem; align-items: start; margin: 0; color: #494139; font-size: 0.88rem; line-height: 1.45; }
+    #recipe .recipe-steps li { display: grid; grid-template-columns: 2.9rem minmax(0, 1fr); gap: 0.7rem; align-items: start; margin: 0; color: var(--secondary); font-family: var(--font-body); font-size: 1.05rem; line-height: 1.55; }
     #recipe .recipe-step-number { display: grid; place-items: start center; width: 2.9rem; height: auto; color: var(--secondary); background: transparent; border-radius: 0; font-family: var(--font-display); font-size: 2.1rem; font-weight: 400; line-height: 0.92; }
     #recipe .icon-control { width: 2.75rem; height: 2.75rem; min-height: 2.75rem; padding: 0.55rem; border: 0; border-radius: 50%; color: var(--primary); background: transparent; box-shadow: none; }
     #recipe .recipe-content-controls { position: absolute; top: 0.5rem; right: 0; display: flex; align-items: center; gap: 0.45rem; }
@@ -74,6 +77,21 @@
     #review-form { display: grid; gap: 0.5rem; max-width: 30rem; margin: 0.75rem 0; }
     #review-form .rating-input { display: flex; align-items: center; gap: 0.5rem; }
     #review-form textarea { min-height: 5rem; }
+    #review-form textarea[hidden], .my-comment[hidden] { display: none; }
+    .my-comment { padding: 0.6rem 0.75rem; background: var(--surface); border-radius: 0.6rem; }
+    .my-comment p { margin: 0 0 0.45rem; }
+    .comment-delete-row { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 0.45rem; }
+    .rating-help { position: relative; display: inline-grid; place-items: center; justify-self: center; width: 1.5rem; height: 1.5rem; color: var(--secondary); cursor: help; }
+    .rating-help__icon { display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border: 1px solid currentColor; border-radius: 50%; font-family: var(--font-display); font-size: 0.75rem; line-height: 1; }
+    .rating-help__text { position: absolute; z-index: 20; left: 50%; bottom: calc(100% + 0.45rem); width: min(16rem, 75vw); padding: 0.55rem 0.7rem; color: #fff; background: rgb(36 31 27 / 94%); border-radius: 0.5rem; font-size: 0.78rem; line-height: 1.35; opacity: 0; pointer-events: none; transform: translateX(-50%); transition: opacity 120ms ease; }
+    .rating-help:hover .rating-help__text, .rating-help:focus .rating-help__text { opacity: 1; }
+    .star-picker__button, .star-picker__button:hover, .star-picker__button:focus-visible { color: inherit; background: transparent; box-shadow: none; outline: 0; transform: none; }
+    .star-picker__button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+    .comments-popup-button, .edit-comment-button { justify-self: center; }
+    .comments-dialog { width: min(34rem, calc(100vw - 2rem)); max-height: min(70vh, 38rem); margin: auto; overflow-y: auto; box-sizing: border-box; border: 0; border-radius: 1rem; padding: 1.75rem; color: var(--ink); background: var(--surface); box-shadow: 0 12px 40px rgb(0 0 0 / 25%); }
+    .comments-dialog .review { padding: 1rem 0; color: var(--ink); }
+    .comments-dialog .review p { margin: 0.6rem 0 0; }
+    .comments-dialog::backdrop { background: rgb(0 0 0 / 45%); }
     @media (max-width: 46rem) {
         #recipe .recipe-layout { grid-template-columns: minmax(0, 1fr); }
         #recipe .recipe-sidebar { grid-template-columns: minmax(0, 1fr); }
