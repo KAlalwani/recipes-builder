@@ -107,7 +107,13 @@ function render(recipe) {
     print.addEventListener("click", () => window.print());
     content.append(print);
     if (recipe.image_url) {
-        sidebar.append(el("img", undefined, { src: recipe.image_url, alt: recipe.title, className: "photo" }));
+        const photo = el("div", undefined, { className: "recipe-photo" });
+        photo.append(el("img", undefined, {
+            src: recipe.image_url,
+            alt: recipe.title,
+            className: "photo",
+        }));
+        sidebar.append(photo);
     }
 
     const info = el("section", undefined, { className: "recipe-info-card" });
@@ -139,7 +145,7 @@ function render(recipe) {
     const dietTags = recipe.diet_tag_details ?? recipe.diet_tags.map((name) => ({ name }));
     const requiredTools = recipe.required_tool_details ?? recipe.required_tools.map((name) => ({ name }));
     if (dietTags.length > 0 || requiredTools.length > 0) {
-        const tags = el("section", undefined, { className: "recipe-info-card" });
+        const tags = el("section", undefined, { className: "recipe-info-card recipe-info-card--tags" });
         if (dietTags.length > 0) {
             tags.append(el("h2", "Tags"));
             const tagList = el("div", undefined, { className: "recipe-tag-list" });
@@ -165,7 +171,7 @@ function render(recipe) {
         sidebar.append(tags);
     }
 
-    const servingsCard = el("section", undefined, { className: "recipe-info-card" });
+    const servingsCard = el("section", undefined, { className: "recipe-info-card recipe-info-card--servings" });
     const servingsLabel = el("label", "Servings: ");
     const servingsInput = el("input", undefined, {
         id: "servings-input", type: "number", min: "1", value: recipe.servings,
