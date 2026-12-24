@@ -1,4 +1,5 @@
 import { getRecipes, getDietTags, getIngredients, getMyPreferences } from "./api.js?v=4";
+import { starIcon } from "./stars.js?v=1";
 
 const PAGE_SIZE = 24;
 const form = document.getElementById("filters");
@@ -14,6 +15,7 @@ let shown = 0;
 let requestCounter = 0; // ignore responses that arrive out of order
 let ingredients = [];
 let excludedIds = [];
+let dietTagsByName = new Map();
 
 // Build DOM with textContent (never innerHTML).
 const el = (tag, text, props = {}) => {
@@ -56,19 +58,33 @@ function card(recipe) {
     if (recipe.image_url) {
         link.append(el("img", undefined, { src: recipe.image_url, alt: "", loading: "lazy" }));
     }
-    link.append(el("h3", recipe.title));
+    const content = el("div", undefined, { className: "card__content" });
+    content.append(el("h3", recipe.title));
     const calories = recipe.calories_per_serving ? ` · ~${recipe.calories_per_serving} kcal` : "";
-    link.append(el(
+    content.append(el(
         "p",
         `${capitalize(recipe.meal_type)} · ${recipe.prep_time_min} min · ${recipe.servings} servings${calories}`,
         { className: "meta" },
     ));
     if (recipe.review_count > 0) {
-        link.append(el("p", `\u2605 ${recipe.avg_rating} (${recipe.review_count})`, { className: "rating" }));
+        const rating = el("p", undefined, { className: "rating" });
+        rating.append(starIcon("star-icon--single"), ` ${recipe.avg_rating} (${recipe.review_count})`);
+        content.append(rating);
     }
     if (recipe.diet_tags.length > 0) {
-        link.append(el("p", recipe.diet_tags.join(", "), { className: "tags" }));
+        const tagList = el("div", undefined, { className: "card__tags" });
+        for (const name of recipe.diet_tags) {
+            const tag = dietTagsByName.get(name);
+            const chip = el("span", undefined, { className: "diet-tag" });
+            if (tag?.image_url) {
+                chip.append(el("img", undefined, { src: tag.image_url, alt: "", loading: "lazy" }));
+            }
+            chip.append(el("span", name));
+            tagList.append(chip);
+        }
+        content.append(tagList);
     }
+    link.append(content);
     return link;
 }
 
@@ -113,11 +129,21 @@ async function init() {
             loggedIn ? getMyPreferences() : Promise.resolve(null),
         ]);
         ingredients = allIngredients;
+        dietTagsByName = new Map(tags.map((tag) => [tag.name, tag]));
         const container = document.getElementById("diet-options");
         for (const tag of tags) {
             const input = el("input", undefined, { type: "checkbox", name: "diet", value: tag.name });
             const label = el("label");
-            label.append(input, " " + tag.name);
+            label.append(input);
+            if (tag.image_url) {
+                label.append(el("img", undefined, {
+                    src: tag.image_url,
+                    alt: "",
+                    className: "diet-option-image",
+                    loading: "lazy",
+                }));
+            }
+            label.append(el("span", tag.name));
             container.append(label);
         }
         const ingredientList = document.getElementById("ingredient-list");

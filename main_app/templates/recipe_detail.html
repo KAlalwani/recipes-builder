@@ -15,7 +15,8 @@
     #recipe .nutrition-list dt { font-weight: 600; }
     #recipe .nutrition-list dd { margin: 0; text-align: right; }
     #recipe .recipe-tag-list { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-    #recipe .recipe-tag { border: 1px solid #cde5d2; border-radius: 999px; padding: 0.2rem 0.55rem; color: #267a3e; font-size: 0.9rem; }
+    #recipe .recipe-tag { display: inline-flex; align-items: center; gap: 0.35rem; border: 1px solid #cde5d2; border-radius: 999px; padding: 0.2rem 0.55rem; color: #267a3e; font-size: 0.9rem; }
+    #recipe .recipe-tag img { width: 1.5rem; height: 1.5rem; object-fit: contain; }
     #status.error { color: #b00020; }
     #recipe .servings-control { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
     #servings-input { width: 4rem; }
@@ -24,13 +25,15 @@
     #recipe .ingredient-grid { display: flex; gap: 0.65rem; overflow-x: auto; scroll-snap-type: x mandatory; padding: 0.25rem 0 0.75rem; margin: 0 0 1.5rem; }
     #recipe .ingredient-grid.expanded { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); overflow: visible; scroll-snap-type: none; }
     #recipe .ingredient-card { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; border: 1px solid #ddd; border-radius: 8px; padding: 0.7rem; }
+    #recipe .ingredient-card__image { flex: 0 0 3rem; width: 3rem; height: 3rem; object-fit: contain; }
+    #recipe .ingredient-card strong { min-width: 0; overflow-wrap: anywhere; }
     #recipe .ingredient-grid:not(.expanded) .ingredient-card { flex: 0 0 min(14rem, 85%); scroll-snap-align: start; }
     #recipe .ingredient-card .ingredient-amount { color: #555; text-align: right; white-space: nowrap; }
     #recipe .recipe-steps li { margin: 0.55rem 0; }
     #reviews { margin-top: 0; }
     .review { border-top: 1px solid #ddd; padding: 0.5rem 0; }
-    .stars { color: #b36b00; }
     #review-form { display: grid; gap: 0.5rem; max-width: 30rem; margin: 0.75rem 0; }
+    #review-form .rating-input { display: flex; align-items: center; gap: 0.5rem; }
     #review-form textarea { min-height: 5rem; }
     @media (max-width: 28rem) {
         #recipe .recipe-layout { grid-template-columns: minmax(0, 1fr); }
@@ -48,5 +51,5 @@
     <p id="status" role="status"></p>
     <article id="recipe" data-id="{{ recipe_id }}" data-auth="{{ user.is_authenticated|yesno:'true,false' }}"></article>
 
-    <script type="module" src="{% static 'main_app/js/recipe_detail.js' %}?v=2"></script>
+    <script type="module" src="{% static 'main_app/js/recipe_detail.js' %}?v=4"></script>
 {% endblock %}

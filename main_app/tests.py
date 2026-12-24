@@ -15,6 +15,7 @@ from .models import (
     Recipe,
     RecipeIngredient,
     RecipeStep,
+    SavedPlan,
     StockItem,
     StoreProduct,
     SuperMarket,
@@ -27,6 +28,7 @@ from .serializers import (
     IngredientSerializer,
     RecipeIngredientSerializer,
     RecipeSerializer,
+    SavedPlanListSerializer,
     SuperMarketSerializer,
     ToolSerializer,
 )
@@ -139,7 +141,10 @@ class RecipeIngredientFilterTests(TestCase):
 
 class StockAmountComparisonTests(TestCase):
     def test_remaining_stock_amount_is_subtracted_from_grocery_need(self):
-        supermarket = SuperMarket.objects.create(name="Stock test market")
+        supermarket = SuperMarket.objects.create(
+            name="Stock test market",
+            image_url="images/supermarkets/stock-test.png",
+        )
         ingredient = Ingredient.objects.create(name="Test flour")
         recipe = Recipe.objects.create(title="Flour recipe", meal_type="breakfast")
         RecipeIngredient.objects.create(recipe=recipe, ingredient=ingredient, quantity="500", unit="g")
@@ -172,6 +177,10 @@ class StockAmountComparisonTests(TestCase):
 
                 self.assertEqual(lines[0]["in_stock"], expected_in_stock)
                 self.assertEqual(lines[0]["packs"], expected_to_buy)
+                self.assertEqual(
+                    lines[0]["store_image_url"],
+                    static("images/supermarkets/stock-test.png"),
+                )
 
 
 class SeedCustomRecipesTests(TestCase):
@@ -436,6 +445,40 @@ class RecipeImageTests(TestCase):
         )
 
 
+class RecipeIngredientImageTests(TestCase):
+    def test_recipe_details_include_static_ingredient_image_url(self):
+        recipe = Recipe.objects.create(title="Onion recipe")
+        ingredient = Ingredient.objects.create(
+            name="Onion",
+            image_url="images/ingredients/onion.png",
+        )
+        RecipeIngredient.objects.create(
+            recipe=recipe,
+            ingredient=ingredient,
+            quantity=Decimal("1"),
+            unit="pc",
+        )
+
+        data = RecipeSerializer(recipe).data
+
+        self.assertEqual(
+            data["ingredients"][0]["ingredient_image_url"],
+            static("images/ingredients/onion.png"),
+        )
+
+    def test_recipe_details_include_diet_tag_and_tool_images(self):
+        recipe = Recipe.objects.create(title="Tagged recipe")
+        tag = DietTag.objects.create(name="Vegan", image_url="images/diet-tags/vegan.png")
+        tool = Tool.objects.create(name="Blender", image_url="images/tools/blender.png")
+        recipe.diet_tags.add(tag)
+        recipe.required_tools.add(tool)
+
+        data = RecipeSerializer(recipe).data
+
+        self.assertEqual(data["diet_tag_details"][0]["image_url"], static(tag.image_url))
+        self.assertEqual(data["required_tool_details"][0]["image_url"], static(tool.image_url))
+
+
 class EntityImageFieldTests(TestCase):
     def test_image_paths_are_available_on_ingredients_tags_tools_and_markets(self):
         path = "images/entities/example.png"
@@ -449,6 +492,22 @@ class EntityImageFieldTests(TestCase):
         for entity, serializer_class in entities:
             with self.subTest(entity=entity.__class__.__name__):
                 self.assertEqual(serializer_class(entity).data["image_url"], static(path))
+
+    def test_saved_plan_serializes_selected_supermarket_logo(self):
+        user = get_user_model().objects.create_user(username="plan-image-user")
+        supermarket = SuperMarket.objects.create(
+            name="Image market",
+            image_url="images/supermarkets/image-market.png",
+        )
+        plan = SavedPlan.objects.create(
+            user=user,
+            supermarket=supermarket,
+            plan={"days": [], "grocery_list": []},
+        )
+
+        data = SavedPlanListSerializer(plan).data
+
+        self.assertEqual(data["supermarket_image_url"], static(supermarket.image_url))
 
     def test_command_assigns_matching_local_images_without_overwriting_existing_values(self):
         flour = Ingredient.objects.create(name="All-purpose flour")

@@ -1,6 +1,6 @@
 import { getSavedPlan, updateSavedPlan, swapRecipe } from "./api.js?v=3";
 import { el } from "./dom.js?v=3";
-import { renderPlan, stateFromJson, stateToJson } from "./plan_view.js?v=4";
+import { renderPlan, stateFromJson, stateToJson } from "./plan_view.js?v=5";
 import { printMode, renderRecipeSheets } from "./print.js?v=3";
 
 const root = document.getElementById("saved-plan");
@@ -57,9 +57,21 @@ async function init() {
     document.title = saved.name;
     root.prepend(el("h1", saved.name));
     const when = new Date(saved.created_at).toLocaleDateString();
-    document.getElementById("plan-meta").textContent =
-      `Saved ${when} · ${saved.supermarket_name ?? "no store"} · ${saved.servings} serving(s) per meal. ` +
-      "Prices are as they were when you saved this plan. Your ticks are saved automatically.";
+    const meta = document.getElementById("plan-meta");
+    const store = el("span", undefined, { className: "saved-plan-store" });
+    if (saved.supermarket_image_url) {
+      store.append(el("img", undefined, {
+        src: saved.supermarket_image_url,
+        alt: "",
+        className: "supermarket-logo",
+      }));
+    }
+    store.append(el("span", saved.supermarket_name ?? "no store"));
+    meta.replaceChildren(
+      `Saved ${when} · `,
+      store,
+      ` · ${saved.servings} serving(s) per meal. Prices are as they were when you saved this plan. Your ticks are saved automatically.`,
+    );
     document.getElementById("plan-actions").hidden = false;
     draw();
   } catch (error) {

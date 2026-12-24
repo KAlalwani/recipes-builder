@@ -14,6 +14,9 @@
     #stock-detail-drawer { position: fixed; z-index: 1011; top: 0; right: 0; bottom: 0; width: min(28rem, 100vw); height: 100vh; height: 100dvh; box-sizing: border-box; overflow-y: auto; margin: 0; padding: 1.25rem; background: #fff; box-shadow: -4px 0 16px rgb(0 0 0 / 20%); animation: drawer-in 180ms ease-out; }
     .drawer-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
     .drawer-heading h2 { margin: 0; }
+    .stock-detail-heading { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+    .stock-detail-image { width: 3.5rem; height: 3.5rem; flex: 0 0 3.5rem; object-fit: contain; }
+    #stock-detail-image[hidden] { display: none; }
     @keyframes drawer-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
     @keyframes drawer-in { from { transform: translateX(100%); } to { transform: translateX(0); } }
     @media (prefers-reduced-motion: reduce) { #ingredient-drawer, #stock-detail-drawer { animation: none; } }
@@ -27,17 +30,21 @@
     details.group summary { cursor: pointer; font-weight: bold; }
     .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.6rem 0; }
     .chip { border: 1px solid #aaa; border-radius: 999px; padding: 0.25rem 0.75rem; background: #fff; cursor: pointer; }
+    .stock-chip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.15rem 0.6rem 0.15rem 0.3rem; }
+    .stock-chip__image { width: 1.7rem; height: 1.7rem; object-fit: contain; }
     .chip.selected { background: #2a6; border-color: #2a6; color: #fff; }
     .chip[hidden], details.group[hidden] { display: none; }
     #status.error { color: #b00020; }
     .stock-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem; margin: 0.75rem 0; }
-    .stock-card { appearance: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.2rem 0.75rem; width: 100%; border: 1px solid #ccc; border-radius: 8px; padding: 0.8rem; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .stock-card { appearance: none; display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; align-items: center; gap: 0.2rem 0.75rem; width: 100%; border: 1px solid #ccc; border-radius: 8px; padding: 0.8rem; background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .stock-card:hover { border-color: #2a6; }
     .stock-card:focus-visible { outline: 3px solid #2a6; outline-offset: 2px; }
+    .stock-card__image, .stock-card__image-placeholder { grid-column: 1; grid-row: 1 / 4; width: 3rem; height: 3rem; object-fit: contain; }
+    .stock-card__name, .stock-card__category, .stock-card__amount { grid-column: 2; }
     .stock-card__name { font-weight: 700; overflow-wrap: anywhere; }
     .stock-card__category { color: #666; font-size: 0.82rem; }
     .stock-card__amount { color: #555; font-size: 0.9rem; }
-    .stock-card__status { grid-column: 2; grid-row: 1 / 4; justify-self: end; }
+    .stock-card__status { grid-column: 3; grid-row: 1 / 4; justify-self: end; }
     #stock-form { display: grid; gap: 0.75rem; max-width: 28rem; margin-top: 0.5rem; }
     #stock-form label { display: grid; gap: 0.25rem; }
     #open-exact-pack-dialog { margin-top: 1rem; }
@@ -79,9 +86,12 @@
     <aside id="stock-detail-drawer" role="dialog" aria-modal="true" aria-labelledby="stock-detail-title"
            aria-describedby="stock-detail-summary" hidden>
         <div class="drawer-heading">
-            <div>
+            <div class="stock-detail-heading">
+                <img id="stock-detail-image" class="stock-detail-image" alt="" hidden>
+                <div>
                 <h2 id="stock-detail-title">Ingredient details</h2>
                 <span id="stock-detail-category" class="stock-card__category"></span>
+                </div>
             </div>
             <button type="button" id="close-stock-details">Close</button>
         </div>
@@ -147,5 +157,5 @@
         </form>
     </dialog>
 
-    <script type="module" src="{% static 'main_app/js/stock.js' %}?v=6"></script>
+    <script type="module" src="{% static 'main_app/js/stock.js' %}?v=7"></script>
 {% endblock %}

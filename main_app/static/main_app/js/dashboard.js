@@ -6,9 +6,11 @@ import { el } from "./dom.js?v=3";
 const form = document.getElementById("plan-form");
 const statusEl = document.getElementById("status");
 const excludedBox = document.getElementById("excluded-chips");
+const supermarketImage = document.getElementById("supermarket-image");
 
 let excludedIds = []; // ingredients the user never wants, from their saved preferences
 let ingredients = [];
+let supermarkets = [];
 
 function showStatus(message, isError = false) {
   statusEl.textContent = message;
@@ -19,8 +21,17 @@ function fillCheckboxes(container, name, items) {
   container.replaceChildren();
   for (const item of items) {
     const input = el("input", undefined, { type: "checkbox", name, value: item.id });
-    const label = el("label");
-    label.append(input, " " + item.name);
+    const label = el("label", undefined, { className: "image-option" });
+    label.append(input);
+    if (item.image_url) {
+      label.append(el("img", undefined, {
+        src: item.image_url,
+        alt: "",
+        className: "option-image",
+        loading: "lazy",
+      }));
+    }
+    label.append(el("span", item.name));
     container.append(label);
   }
 }
@@ -74,12 +85,26 @@ function readForm() {
 
 async function init() {
   try {
-    const [supermarkets, tags, tools, allIngredients, prefs] = await Promise.all([
+    const [storeList, tags, tools, allIngredients, prefs] = await Promise.all([
       getSupermarkets(), getDietTags(), getTools(), getIngredients(), getMyPreferences(),
     ]);
+    supermarkets = storeList;
     ingredients = allIngredients;
     const select = form.elements.supermarket;
     for (const s of supermarkets) select.append(el("option", s.name, { value: s.id }));
+    const updateSupermarketImage = () => {
+      const store = supermarkets.find((item) => String(item.id) === select.value);
+      if (store?.image_url) {
+        supermarketImage.src = store.image_url;
+        supermarketImage.alt = `${store.name} logo`;
+        supermarketImage.hidden = false;
+      } else {
+        supermarketImage.removeAttribute("src");
+        supermarketImage.alt = "";
+        supermarketImage.hidden = true;
+      }
+    };
+    select.addEventListener("change", updateSupermarketImage);
     fillCheckboxes(document.getElementById("diet-options"), "diet", tags);
     fillCheckboxes(document.getElementById("tool-options"), "tool", tools);
     const ingredientList = document.getElementById("ingredient-list");
@@ -89,6 +114,7 @@ async function init() {
 
     // Prefill from saved preferences
     if (prefs.preferred_supermarket) select.value = prefs.preferred_supermarket;
+    updateSupermarketImage();
     if (prefs.servings) form.elements.servings.value = prefs.servings;
     if (prefs.budget_bd) form.elements.budget.value = prefs.budget_bd;
     setChecked("diet", prefs.dietary_restrictions);
@@ -126,7 +152,8 @@ form.addEventListener("submit", async (event) => {
   showStatus("Planning...");
   try {
     const plan = await generatePlan(request);
-    sessionStorage.setItem("generatedPlan", JSON.stringify({ plan, request }));
+    const supermarket = supermarkets.find((item) => String(item.id) === String(request.supermarket)) ?? null;
+    sessionStorage.setItem("generatedPlan", JSON.stringify({ plan, request, supermarket }));
     window.location.assign("/plan-generated/");
   } catch (error) {
     showStatus(error.message, true);

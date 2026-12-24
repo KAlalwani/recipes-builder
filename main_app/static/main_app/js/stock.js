@@ -42,6 +42,7 @@ const closeDrawerButton = document.getElementById("close-ingredient-drawer");
 const detailDrawer = document.getElementById("stock-detail-drawer");
 const detailBackdrop = document.getElementById("stock-detail-backdrop");
 const detailTitle = document.getElementById("stock-detail-title");
+const detailImage = document.getElementById("stock-detail-image");
 const detailCategory = document.getElementById("stock-detail-category");
 const detailSummary = document.getElementById("stock-detail-summary");
 const detailForm = document.getElementById("stock-detail-form");
@@ -113,6 +114,13 @@ function openStockDetails(item, trigger) {
   detailTrigger = trigger;
   detailTitle.textContent = item.ingredient_name;
   const ingredient = byId.get(item.ingredient);
+  if (ingredient?.image_url) {
+    detailImage.src = ingredient.image_url;
+    detailImage.hidden = false;
+  } else {
+    detailImage.removeAttribute("src");
+    detailImage.hidden = true;
+  }
   detailCategory.textContent = ingredient && LABELS[ingredient.category]
     ? LABELS[ingredient.category]
     : "";
@@ -198,7 +206,16 @@ function buildBrowser() {
     details.append(el("summary", `${LABELS[key] ?? "Other"} (${items.length})`));
     const chipBox = el("div", undefined, { className: "chips" });
     for (const ingredient of items) {
-      const chip = el("button", ingredient.name, { type: "button", className: "chip" });
+      const chip = el("button", undefined, { type: "button", className: "chip stock-chip" });
+      if (ingredient.image_url) {
+        chip.append(el("img", undefined, {
+          src: ingredient.image_url,
+          alt: "",
+          className: "stock-chip__image",
+          loading: "lazy",
+        }));
+      }
+      chip.append(el("span", ingredient.name, { className: "stock-chip__name" }));
       chip.dataset.name = ingredient.name.toLowerCase();
       chip.setAttribute("aria-pressed", "false");
       chip.addEventListener("click", () => toggle(ingredient));
@@ -216,7 +233,7 @@ function updateChips() {
     const selected = (stockByIngredient.get(id) ?? []).some((item) => Number(item.packs) > 0);
     chip.classList.toggle("selected", selected);
     chip.setAttribute("aria-pressed", String(selected));
-    chip.textContent = (selected ? "\u2713 " : "") + byId.get(id).name;
+    chip.querySelector(".stock-chip__name").textContent = (selected ? "\u2713 " : "") + byId.get(id).name;
   }
 }
 
@@ -256,6 +273,14 @@ function renderCards(items) {
     });
     card.setAttribute("aria-haspopup", "dialog");
     card.addEventListener("click", () => openStockDetails(item, card));
+    card.append(ingredient?.image_url
+      ? el("img", undefined, {
+        src: ingredient.image_url,
+        alt: "",
+        className: "stock-card__image",
+        loading: "lazy",
+      })
+      : el("span", undefined, { className: "stock-card__image-placeholder", ariaHidden: "true" }));
     card.append(el("span", item.ingredient_name, { className: "stock-card__name" }));
     if (ingredient && LABELS[ingredient.category]) {
       card.append(el("span", LABELS[ingredient.category], { className: "stock-card__category" }));

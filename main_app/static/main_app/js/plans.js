@@ -34,7 +34,17 @@ function render(plans) {
       details.append(el("dt", label), el("dd", value));
     };
     addDetail("Saved", new Date(plan.created_at).toLocaleDateString());
-    addDetail("Store", plan.supermarket_name ?? "-");
+    const store = el("dd", undefined, { className: "saved-plan-store" });
+    if (plan.supermarket_image_url) {
+      store.append(el("img", undefined, {
+        src: plan.supermarket_image_url,
+        alt: "",
+        className: "supermarket-logo",
+        loading: "lazy",
+      }));
+    }
+    store.append(el("span", plan.supermarket_name ?? "-"));
+    details.append(el("dt", "Store"), store);
     addDetail("Meals", `${plan.days} day(s): ${plan.meal_types.join(", ")}`);
     addDetail("Total", `BD ${Number(plan.total_cost_bd).toFixed(3)}`);
 

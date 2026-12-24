@@ -1,4 +1,5 @@
 import { getRecipe, getReviews, saveReview, deleteReview } from "./api.js?v=2";
+import { starIcon, starRating } from "./stars.js?v=1";
 
 const root = document.getElementById("recipe");
 const statusEl = document.getElementById("status");
@@ -13,7 +14,6 @@ const el = (tag, text, props = {}) => {
 };
 const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const fmt = (n) => String(Number(Number(n).toFixed(2)));
-const stars = (n) => "\u2605".repeat(n) + "\u2606".repeat(5 - n);
 
 function ingredientAmount(item, factor) {
     const quantity = fmt(item.quantity * factor);
@@ -72,18 +72,30 @@ function render(recipe) {
         sidebar.append(card);
     }
 
-    if (recipe.diet_tags.length > 0 || recipe.required_tools.length > 0) {
+    const dietTags = recipe.diet_tag_details ?? recipe.diet_tags.map((name) => ({ name }));
+    const requiredTools = recipe.required_tool_details ?? recipe.required_tools.map((name) => ({ name }));
+    if (dietTags.length > 0 || requiredTools.length > 0) {
         const tags = el("section", undefined, { className: "recipe-info-card" });
-        if (recipe.diet_tags.length > 0) {
+        if (dietTags.length > 0) {
             tags.append(el("h2", "Tags"));
             const tagList = el("div", undefined, { className: "recipe-tag-list" });
-            for (const tag of recipe.diet_tags) tagList.append(el("span", tag, { className: "recipe-tag" }));
+            for (const tag of dietTags) {
+                const chip = el("span", undefined, { className: "recipe-tag" });
+                if (tag.image_url) chip.append(el("img", undefined, { src: tag.image_url, alt: "", loading: "lazy" }));
+                chip.append(el("span", tag.name));
+                tagList.append(chip);
+            }
             tags.append(tagList);
         }
-        if (recipe.required_tools.length > 0) {
+        if (requiredTools.length > 0) {
             tags.append(el("h2", "Kitchen tools"));
             const toolList = el("div", undefined, { className: "recipe-tag-list" });
-            for (const tool of recipe.required_tools) toolList.append(el("span", tool, { className: "recipe-tag" }));
+            for (const tool of requiredTools) {
+                const chip = el("span", undefined, { className: "recipe-tag" });
+                if (tool.image_url) chip.append(el("img", undefined, { src: tool.image_url, alt: "", loading: "lazy" }));
+                chip.append(el("span", tool.name));
+                toolList.append(chip);
+            }
             tags.append(toolList);
         }
         sidebar.append(tags);
@@ -121,6 +133,14 @@ function render(recipe) {
         const factor = wanted > 0 ? wanted / recipe.servings : 1;
         list.replaceChildren(...recipe.ingredients.map((item) => {
             const card = el("article", undefined, { className: "ingredient-card", role: "listitem" });
+            if (item.ingredient_image_url) {
+                card.append(el("img", undefined, {
+                    src: item.ingredient_image_url,
+                    alt: "",
+                    className: "ingredient-card__image",
+                    loading: "lazy",
+                }));
+            }
             card.append(
                 el("strong", `${item.ingredient_name}${item.preparation ? ` (${item.preparation})` : ""}`),
                 el("span", ingredientAmount(item, factor), { className: "ingredient-amount" }),
@@ -154,7 +174,12 @@ async function loadReviews() {
             section.append(el("p", "No ratings yet."));
         } else {
             const average = reviews.reduce((sum, r) => sum + r.stars, 0) / reviews.length;
-            section.append(el("p", `\u2605 ${average.toFixed(1)} from ${reviews.length} rating${reviews.length === 1 ? "" : "s"}`));
+            const summary = el("p");
+            summary.append(
+                starIcon("star-icon--single"),
+                ` ${average.toFixed(1)} from ${reviews.length} rating${reviews.length === 1 ? "" : "s"}`,
+            );
+            section.append(summary);
         }
 
         const mine = reviews.find((r) => r.mine);
@@ -168,7 +193,7 @@ async function loadReviews() {
 
         for (const review of reviews) {
             const item = el("div", undefined, { className: "review" });
-            item.append(el("span", stars(review.stars), { className: "stars" }),
+            item.append(starRating(review.stars),
                         ` ${review.username}${review.mine ? " (you)" : ""} · ${new Date(review.updated_at).toLocaleDateString()}`);
             if (review.comment) item.append(el("p", review.comment));
             section.append(item);
@@ -182,12 +207,17 @@ function reviewForm(mine) {
     const form = el("form", undefined, { id: "review-form" });
     form.append(el("strong", mine ? "Your rating" : "Rate this recipe"));
     const select = el("select", undefined, { name: "stars", ariaLabel: "Stars" });
-    for (let n = 5; n >= 1; n--) select.append(el("option", `${stars(n)} (${n})`, { value: n }));
+    for (let n = 5; n >= 1; n--) select.append(el("option", `${n} star${n === 1 ? "" : "s"}`, { value: n }));
     select.value = mine ? mine.stars : 5;
+    const ratingInput = el("div", undefined, { className: "rating-input" });
+    ratingInput.append(select, starRating(Number(select.value)));
+    select.addEventListener("change", () => {
+        ratingInput.querySelector(".star-rating").replaceWith(starRating(Number(select.value)));
+    });
     const comment = el("textarea", undefined, { name: "comment", maxLength: 1000, placeholder: "Comment (optional)" });
     comment.value = mine ? mine.comment : "";
     const save = el("button", mine ? "Update rating" : "Save rating", { type: "submit" });
-    form.append(select, comment, save);
+    form.append(ratingInput, comment, save);
     form.append(el("small", "Your ratings affect your meal plans: 4-5 stars make a recipe show up more often, 1-2 stars less often."));
     if (mine) {
         const remove = el("button", "Delete my rating", { type: "button" });

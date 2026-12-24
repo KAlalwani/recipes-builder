@@ -1,6 +1,6 @@
 import { savePlan, swapRecipe } from "./api.js?v=3";
 import { el } from "./dom.js?v=3";
-import { emptyState, renderPlan, stateFromJson, stateToJson } from "./plan_view.js?v=4";
+import { emptyState, renderPlan, stateFromJson, stateToJson } from "./plan_view.js?v=5";
 import { printMode, renderRecipeSheets } from "./print.js?v=3";
 
 const storageKey = "generatedPlan";
@@ -13,6 +13,7 @@ const saveMessage = document.getElementById("save-message");
 
 let lastPlan = null;
 let lastRequest = null;
+let lastSupermarket = null;
 let listState = emptyState();
 
 function showStatus(message, isError = false) {
@@ -24,8 +25,27 @@ function persistPlan() {
   sessionStorage.setItem(storageKey, JSON.stringify({
     plan: lastPlan,
     request: lastRequest,
+    supermarket: lastSupermarket,
     listState: stateToJson(listState),
   }));
+}
+
+function renderSupermarket() {
+  const summary = document.getElementById("plan-store");
+  if (!lastSupermarket) {
+    summary.hidden = true;
+    return;
+  }
+  summary.replaceChildren("Shopping at ");
+  if (lastSupermarket?.image_url) {
+    summary.append(el("img", undefined, {
+      src: lastSupermarket.image_url,
+      alt: "",
+      className: "supermarket-logo",
+    }));
+  }
+  summary.append(el("strong", lastSupermarket.name));
+  summary.hidden = false;
 }
 
 function draw() {
@@ -76,7 +96,9 @@ function loadPlan() {
     }
     lastPlan = data.plan;
     lastRequest = data.request;
+    lastSupermarket = data.supermarket ?? null;
     listState = stateFromJson(data.listState);
+    renderSupermarket();
     draw();
     actions.hidden = false;
     saveArea.hidden = false;

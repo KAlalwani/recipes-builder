@@ -5,6 +5,8 @@ from collections import Counter, defaultdict
 from copy import deepcopy
 from decimal import Decimal
 
+from django.templatetags.static import static
+
 from .models import Recipe, Review, StockItem, StoreProduct, UserPreference
 
 # Approximation: 1 g ~ 1 ml (fine for water-like foods, rough for oils and spices).
@@ -22,6 +24,14 @@ SUBSTITUTE_WORDS = {
     "oil", "rice", "lentils", "beans", "chickpeas", "chicken", "beef", "lamb", "cheese", "yogurt",
     "milk", "sugar", "flour", "vinegar", "butter", "noodles", "fillet", "bread",
 }
+
+
+def _image_url(path):
+    if not path:
+        return ""
+    if path.startswith(("/", "//")) or "://" in path:
+        return path
+    return static(path)
 
 
 def convert(qty, from_unit, to_unit):
@@ -138,6 +148,7 @@ def build_grocery_list(recipes, servings, prices, stock):
                     "unit": unit,
                     "product": product.product_name,
                     "store": product.supermarket.name,
+                    "store_image_url": _image_url(product.supermarket.image_url),
                     "estimated": estimated,
                     "packs": packs,
                     "pack_size": size,

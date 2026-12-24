@@ -11,13 +11,15 @@
     form.profile-form label { display: grid; gap: 0.25rem; }
     form.profile-form input:not([type="checkbox"]), form.profile-form select { box-sizing: border-box; min-width: 0; width: 100%; }
     #diet-options, #tool-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.5rem; }
-    #diet-options label, #tool-options label { display: flex; gap: 0.5rem; align-items: center; margin: 0; padding: 0.45rem 0.6rem; border: 1px solid #ddd; border-radius: 6px; }
+    #diet-options label, #tool-options label { display: flex; gap: 0.5rem; align-items: center; min-width: 0; margin: 0; padding: 0.45rem 0.6rem; border: 1px solid #ddd; border-radius: 6px; }
     #diet-options input, #tool-options input { flex: 0 0 auto; margin: 0; }
+    #diet-options .option-image, #tool-options .option-image { width: 2rem; height: 2rem; flex: 0 0 auto; object-fit: contain; }
+    #diet-options label span, #tool-options label span { min-width: 0; overflow-wrap: anywhere; }
+    #prefs-form .supermarket-select-row select { width: 0; }
     #prefs-form fieldset { min-width: 0; }
     .error { color: #b00020; }
     .chip { border: 1px solid #2a6; border-radius: 999px; padding: 0.2rem 0.7rem; background: #2a6; color: #fff; cursor: pointer; }
     .review { border-top: 1px solid #eee; padding: 0.4rem 0; }
-    .stars { color: #b36b00; }
     .summary p { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0; }
     @media (max-width: 28rem) {
         .profile-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
@@ -54,7 +56,12 @@
                 <h2>Meal planning preferences</h2>
                 <p>The dashboard starts from these settings.</p>
                 <form id="prefs-form" class="profile-form">
-                    <label>My supermarket <select name="supermarket"></select></label>
+                    <label>My supermarket
+                        <div class="supermarket-select-row">
+                            <select name="supermarket"></select>
+                            <img id="supermarket-image" class="supermarket-logo" alt="" hidden>
+                        </div>
+                    </label>
                     <label>Servings per meal <input type="number" name="servings" min="1" value="1"></label>
                     <label>Budget per plan in BD (optional) <input type="number" name="budget" min="0" step="0.001"></label>
                     <fieldset><legend>Dietary restrictions</legend><div id="diet-options"></div></fieldset>
@@ -78,5 +85,5 @@
         </div>
     </div>
 
-    <script type="module" src="{% static 'main_app/js/profile.js' %}?v=3"></script>
+    <script type="module" src="{% static 'main_app/js/profile.js' %}?v=4"></script>
 {% endblock %}

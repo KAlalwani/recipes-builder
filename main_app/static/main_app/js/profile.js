@@ -3,6 +3,7 @@ import {
   getIngredients, getReviews, deleteReview, getSavedPlans, getStock,
 } from "./api.js?v=3";
 import { el } from "./dom.js?v=3";
+import { starRating } from "./stars.js?v=1";
 
 const accountForm = document.getElementById("account-form");
 const prefsForm = document.getElementById("prefs-form");
@@ -10,11 +11,10 @@ const excludedBox = document.getElementById("excluded-chips");
 const reviewsEl = document.getElementById("my-reviews");
 const accountStatus = document.getElementById("account-status");
 const prefsStatus = document.getElementById("prefs-status");
+const supermarketImage = document.getElementById("supermarket-image");
 
 let ingredients = [];
 let excluded = []; // ingredient ids the user never wants in a plan
-
-const stars = (n) => "\u2605".repeat(n) + "\u2606".repeat(5 - n);
 
 function say(node, message, isError = false) {
   node.textContent = message;
@@ -25,8 +25,17 @@ function fillCheckboxes(container, name, items, selected = []) {
   container.replaceChildren();
   for (const item of items) {
     const input = el("input", undefined, { type: "checkbox", name, value: item.id, checked: selected.includes(item.id) });
-    const label = el("label");
-    label.append(input, " " + item.name);
+    const label = el("label", undefined, { className: "image-option" });
+    label.append(input);
+    if (item.image_url) {
+      label.append(el("img", undefined, {
+        src: item.image_url,
+        alt: "",
+        className: "option-image",
+        loading: "lazy",
+      }));
+    }
+    label.append(el("span", item.name));
     container.append(label);
   }
 }
@@ -57,7 +66,7 @@ function renderReviews(reviews) {
   for (const review of reviews) {
     const item = el("div", undefined, { className: "review" });
     item.append(el("a", review.recipe_title, { href: `/recipes/${review.recipe}/` }), " ",
-                el("span", stars(review.stars), { className: "stars" }));
+                starRating(review.stars));
     if (review.comment) item.append(el("p", review.comment));
     const remove = el("button", "Delete", { type: "button" });
     remove.addEventListener("click", async () => {
@@ -90,6 +99,20 @@ async function init() {
     select.append(el("option", "No preference", { value: "" }));
     for (const s of supermarkets) select.append(el("option", s.name, { value: s.id }));
     select.value = prefs.preferred_supermarket ?? "";
+    const updateSupermarketImage = () => {
+      const store = supermarkets.find((item) => String(item.id) === select.value);
+      if (store?.image_url) {
+        supermarketImage.src = store.image_url;
+        supermarketImage.alt = `${store.name} logo`;
+        supermarketImage.hidden = false;
+      } else {
+        supermarketImage.removeAttribute("src");
+        supermarketImage.alt = "";
+        supermarketImage.hidden = true;
+      }
+    };
+    select.addEventListener("change", updateSupermarketImage);
+    updateSupermarketImage();
     prefsForm.elements.servings.value = prefs.servings;
     prefsForm.elements.budget.value = prefs.budget_bd ?? "";
     fillCheckboxes(document.getElementById("diet-options"), "diet", diets, prefs.dietary_restrictions);

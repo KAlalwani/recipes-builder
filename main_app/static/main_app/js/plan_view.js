@@ -92,7 +92,21 @@ export function renderPlan(plan, container, options = {}) {
       const boxCell = el("td");
       boxCell.append(box);
 
-      const productCell = el("td", line.estimated ? `${line.product} (estimate from ${line.store})` : line.product);
+      const productCell = el("td", line.product);
+      if (line.estimated) {
+        const source = el("span", undefined, { className: "store-source" });
+        source.append("(estimate from ");
+        if (line.store_image_url) {
+          source.append(el("img", undefined, {
+            src: line.store_image_url,
+            alt: "",
+            className: "supermarket-logo",
+            loading: "lazy",
+          }));
+        }
+        source.append(el("span", line.store), ")");
+        productCell.append(" ", source);
+      }
       for (const similar of line.similar_in_stock ?? []) {
         const note = el("div", undefined, { className: "similar" });
         note.append(`You already have ${similar.ingredient} (${Number(similar.quantity)} ${similar.unit}), `

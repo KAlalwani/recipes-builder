@@ -57,10 +57,18 @@ class ToolSerializer(serializers.ModelSerializer):
 class RecipeIngredientSerializer(serializers.ModelSerializer):
     ingredient_id = serializers.IntegerField(read_only=True)
     ingredient_name = serializers.CharField(source="ingredient.name", read_only=True)
+    ingredient_image_url = ImageUrlField(source="ingredient.image_url", read_only=True)
 
     class Meta:
         model = RecipeIngredient
-        fields = ["ingredient_id", "ingredient_name", "quantity", "unit", "preparation"]
+        fields = [
+            "ingredient_id",
+            "ingredient_name",
+            "ingredient_image_url",
+            "quantity",
+            "unit",
+            "preparation",
+        ]
 
 
 class RecipeStepSerializer(serializers.ModelSerializer):
@@ -73,6 +81,8 @@ class RecipeSerializer(serializers.ModelSerializer):
     image_url = ImageUrlField(max_length=1000, read_only=True)
     diet_tags = serializers.SlugRelatedField(many=True, read_only=True, slug_field="name")
     required_tools = serializers.SlugRelatedField(many=True, read_only=True, slug_field="name")
+    diet_tag_details = DietTagSerializer(source="diet_tags", many=True, read_only=True)
+    required_tool_details = ToolSerializer(source="required_tools", many=True, read_only=True)
     ingredients = RecipeIngredientSerializer(source="recipe_ingredients", many=True, read_only=True)
     steps = RecipeStepSerializer(many=True, read_only=True)
     avg_rating = serializers.SerializerMethodField()
@@ -83,7 +93,8 @@ class RecipeSerializer(serializers.ModelSerializer):
         fields = [
             "id", "title", "source", "image_url", "meal_type", "servings",
             "prep_time_min", "calories_per_serving", "nutrition",
-            "diet_tags", "required_tools", "avg_rating", "review_count", "ingredients", "steps",
+            "diet_tags", "required_tools", "diet_tag_details", "required_tool_details",
+            "avg_rating", "review_count", "ingredients", "steps",
         ]
 
     def get_avg_rating(self, obj):
@@ -208,11 +219,12 @@ class SwapRequestSerializer(PlanRequestSerializer):
 
 class SavedPlanListSerializer(serializers.ModelSerializer):
     supermarket_name = serializers.CharField(source="supermarket.name", read_only=True, default=None)
+    supermarket_image_url = ImageUrlField(source="supermarket.image_url", read_only=True, default="")
 
     class Meta:
         model = SavedPlan
         fields = [
-            "id", "name", "supermarket", "supermarket_name", "servings", "days",
+            "id", "name", "supermarket", "supermarket_name", "supermarket_image_url", "servings", "days",
             "meal_types", "total_cost_bd", "created_at",
         ]
         read_only_fields = ["total_cost_bd", "created_at"]

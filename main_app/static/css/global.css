@@ -2,3 +2,26 @@ nav{
     display: flex;
     gap:20px
 }
+
+.star-rating {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.08rem;
+    white-space: nowrap;
+    vertical-align: middle;
+}
+.star-icon {
+    display: inline-block;
+    width: 1rem;
+    height: 1rem;
+    flex: 0 0 auto;
+    object-fit: contain;
+    vertical-align: middle;
+}
+.star-icon--empty { opacity: 0.28; filter: grayscale(1); }
+.star-icon--single { width: 1.15rem; height: 1.15rem; margin-right: 0.2rem; }
+.supermarket-select-row { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
+.supermarket-select-row select { flex: 1 1 auto; width: auto; min-width: 0; }
+.supermarket-logo { width: 2.5rem; height: 2.5rem; flex: 0 0 auto; object-fit: contain; }
+.saved-plan-store, .plan-store, .store-source { display: inline-flex; align-items: center; gap: 0.35rem; }
+.saved-plan-store .supermarket-logo, .store-source .supermarket-logo { width: 1.75rem; height: 1.75rem; }
