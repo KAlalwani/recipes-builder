@@ -181,7 +181,7 @@ function render(recipe) {
     servingsLabel.append(servingsInput);
     const contentControls = el("div", undefined, { className: "recipe-content-controls" });
     contentControls.append(print);
-    content.append(contentControls);
+    titleRow.insertBefore(contentControls, titleRow.querySelector(".recipe-title-rating"));
     info.append(servingsLabel);
 
     const ingredientHeading = el("div", undefined, { className: "ingredient-heading" });
