@@ -1,3 +1,5 @@
+from copy import deepcopy
+
 from django.contrib.auth import get_user_model
 from django.templatetags.static import static
 from rest_framework import serializers
@@ -235,6 +237,36 @@ class SavedPlanSerializer(SavedPlanListSerializer):
 
     class Meta(SavedPlanListSerializer.Meta):
         fields = SavedPlanListSerializer.Meta.fields + ["plan", "filters", "list_state"]
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        plan = deepcopy(data["plan"])
+        if not isinstance(plan, dict):
+            return data
+
+        recipes = [
+            meal.get("recipe")
+            for day in plan.get("days", [])
+            if isinstance(day, dict)
+            for meal in day.get("meals", [])
+            if isinstance(meal, dict) and isinstance(meal.get("recipe"), dict)
+        ]
+        missing_ids = {
+            recipe.get("id")
+            for recipe in recipes
+            if recipe.get("id") is not None and not recipe.get("image_url")
+        }
+        if missing_ids:
+            image_paths = dict(
+                Recipe.objects.filter(id__in=missing_ids).values_list("id", "image_url")
+            )
+            image_field = ImageUrlField()
+            for recipe in recipes:
+                path = image_paths.get(recipe.get("id"))
+                if path:
+                    recipe["image_url"] = image_field.to_representation(path)
+        data["plan"] = plan
+        return data
 
     def validate_plan(self, value):
         return _check_plan(value)

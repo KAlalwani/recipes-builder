@@ -27,7 +27,9 @@
 .meal-day-group h3 { margin: 0.25rem 0 0; }
 .meal-card { display: grid; gap: 0.35rem; border: 1px solid #ccc; border-radius: 8px; padding: 0.75rem; background: #fff; }
 .meal-card__slot { font-size: 0.95rem; }
-.meal-card__recipe { font-weight: 600; overflow-wrap: anywhere; }
+.meal-card__recipe { display: flex; align-items: center; gap: 0.75rem; min-width: 0; font-weight: 600; }
+.meal-card__recipe-title { min-width: 0; overflow-wrap: anywhere; }
+.meal-card__image { width: 4.5rem; height: 4.5rem; flex: 0 0 4.5rem; object-fit: contain; border-radius: 6px; background: #f7f7f7; }
 .meal-card__empty { color: #666; }
 .meal-card .swap { justify-self: start; margin: 0; }
 .plan-days .meta, .meta { color: #555; }

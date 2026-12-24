@@ -198,6 +198,7 @@ def _recipe_summary(recipe):
         "id": recipe.id,
         "title": recipe.title,
         "meal_type": recipe.meal_type,
+        "image_url": _image_url(recipe.image_url),
         "calories_per_serving": recipe.calories_per_serving,
         "recipe_servings": recipe.servings,
     }

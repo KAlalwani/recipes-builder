@@ -36,9 +36,20 @@ export function renderPlan(plan, container, options = {}) {
       const item = el("article", undefined, { className: "meal-card" });
       item.append(el("strong", capitalize(meal.slot), { className: "meal-card__slot" }));
       if (meal.recipe) {
-        item.append(el("a", meal.recipe.title, {
-          href: `/recipes/${meal.recipe.id}/`, className: "meal-card__recipe",
-        }));
+        const recipeLink = el("a", undefined, {
+          href: `/recipes/${meal.recipe.id}/`,
+          className: "meal-card__recipe",
+        });
+        if (meal.recipe.image_url) {
+          recipeLink.append(el("img", undefined, {
+            src: meal.recipe.image_url,
+            alt: "",
+            className: "meal-card__image",
+            loading: "lazy",
+          }));
+        }
+        recipeLink.append(el("span", meal.recipe.title, { className: "meal-card__recipe-title" }));
+        item.append(recipeLink);
         if (meal.recipe.calories_per_serving) {
           item.append(el("span", `~${meal.recipe.calories_per_serving} kcal per serving`, { className: "meta" }));
         }
