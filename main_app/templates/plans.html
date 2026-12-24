@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="{% static 'css/plan.css' %}?v=9">
 <style>
     #status.error { color: var(--primary); }
-    #plans-list { display: flex; gap: 1.5rem; margin: 1.5rem auto; max-width: 76rem; min-width: 0; overflow-x: auto; padding: 0.75rem 0.5rem 1.5rem; scroll-snap-type: x proximity; }
+    #plans-list { display: flex; gap: 1.5rem; margin: 1.5rem auto; max-width: 76rem; min-width: 0; overflow-x: auto; padding: 2rem clamp(0.75rem, 3vw, 2rem) 1.5rem; scroll-snap-type: x proximity; background: url("{% static 'images/assets/blanket.png' %}") left top / auto repeat; }
     #plans-list[hidden] { display: none; }
     #plans-list.is-expanded { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); overflow-x: visible; }
     .saved-plan-card { position: relative; display: flex; flex: 0 0 min(78vw, 16.5rem); flex-direction: column; gap: 0.4rem; min-width: 0; min-height: 19rem; border: 0; border-radius: 0; padding: 0.45rem 0.6rem 0.7rem; overflow: visible; background: transparent url("{% static 'images/assets/note.png' %}") center / 100% 100% no-repeat; box-shadow: none; scroll-snap-align: start; }
