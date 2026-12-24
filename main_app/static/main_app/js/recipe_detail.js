@@ -116,8 +116,9 @@ function render(recipe) {
         sidebar.append(photo);
     }
 
-    const info = el("section", undefined, { className: "recipe-info-card" });
-    info.append(el("p", `${capitalize(recipe.meal_type)} · ${recipe.prep_time_min} min`, { className: "meta" }));
+    const info = el("section", undefined, { className: "recipe-info-card recipe-info-card--meta" });
+    const mealMeta = el("p", `${capitalize(recipe.meal_type)} · ${recipe.prep_time_min} min`, { className: "meta" });
+    info.append(mealMeta);
     sidebar.append(info);
 
     const nutrition = recipe.nutrition || {};
@@ -171,15 +172,13 @@ function render(recipe) {
         sidebar.append(tags);
     }
 
-    const servingsCard = el("section", undefined, { className: "recipe-info-card recipe-info-card--servings" });
     const servingsLabel = el("label", "Servings: ");
     const servingsInput = el("input", undefined, {
         id: "servings-input", type: "number", min: "1", value: recipe.servings,
     });
     servingsLabel.className = "servings-control";
     servingsLabel.append(servingsInput);
-    servingsCard.append(servingsLabel);
-    sidebar.append(servingsCard);
+    info.append(servingsLabel);
 
     const ingredientHeading = el("div", undefined, { className: "ingredient-heading" });
     ingredientHeading.append(el("h2", "Ingredients"));
@@ -306,15 +305,23 @@ function reviewForm(mine) {
     const comment = el("textarea", undefined, { name: "comment", maxLength: 1000, placeholder: "Comment (optional)" });
     comment.value = mine ? mine.comment : "";
     const save = el("button", mine ? "Update rating" : "Save rating", { type: "submit" });
-    form.append(ratingInput, comment, save);
-    form.append(el("small", "Your ratings affect your meal plans: 4-5 stars make a recipe show up more often, 1-2 stars less often."));
+    const actions = el("div", undefined, { className: "review-actions" });
+    actions.append(save);
+    form.append(ratingInput, comment, actions);
     if (mine) {
-        const remove = el("button", "Delete my rating", { type: "button" });
+        const remove = el("button", undefined, {
+            type: "button",
+            className: "icon-control review-delete",
+            ariaLabel: "Delete my rating",
+            title: "Delete my rating",
+        });
+        remove.append(icon("M3 6h18M8 6V3h8v3m-9 0 1 15h8l1-15M10 10v7M14 10v7"));
         remove.addEventListener("click", async () => {
             try { await deleteReview(mine.id); await loadReviews(); } catch (error) { statusEl.textContent = error.message; statusEl.className = "error"; }
         });
-        form.append(remove);
+        actions.append(remove);
     }
+    form.append(el("small", "Your ratings affect your meal plans: 4-5 stars make a recipe show up more often, 1-2 stars less often."));
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
         try {
