@@ -93,10 +93,16 @@ def load_prices(supermarket, estimate_missing=True):
 
 
 def candidate_recipes(diet_tag_ids, excluded_ids, tool_ids, meal_types):
-    qs = Recipe.objects.prefetch_related("recipe_ingredients__ingredient", "diet_tags", "required_tools")
+    qs = Recipe.objects.exclude(image_url="").prefetch_related(
+        "recipe_ingredients__ingredient",
+        "diet_tags",
+        "required_tools",
+    )
     if meal_types:
         qs = qs.filter(meal_type__in=meal_types)
     for r in qs:
+        if not r.image_url.strip():
+            continue
         if not set(diet_tag_ids) <= {t.id for t in r.diet_tags.all()}:
             continue
         if {ri.ingredient_id for ri in r.recipe_ingredients.all()} & set(excluded_ids):
@@ -209,16 +215,21 @@ def _day_calories(meals):
     return sum(kcal) if kcal and all(k is not None for k in kcal) else None
 
 
-def _build_notes(missing, lines, max_calories_per_day=None):
+def _build_notes(missing, lines, max_calories_per_day=None, allow_unpriced=False):
     notes = []
     if missing:
         what = ", ".join(f"{slot} x{count}" for slot, count in missing.items())
-        suggestions = "Try a bigger budget, fewer filters"
+        suggestions = ["a bigger budget", "fewer filters"]
         if max_calories_per_day is not None:
-            suggestions += ", or a higher daily calorie maximum"
-        else:
-            suggestions += ", or allow recipes with missing prices"
-        notes.append(f"No recipe found for: {what}. {suggestions}.")
+            suggestions.append("a higher daily calorie maximum")
+        elif not allow_unpriced:
+            suggestions.append("allow recipes with missing prices")
+        suggestion = (
+            ", ".join(suggestions[:-1]) + f", or {suggestions[-1]}"
+            if len(suggestions) > 2
+            else " or ".join(suggestions)
+        )
+        notes.append(f"No recipe found for: {what}. Try {suggestion}.")
         if max_calories_per_day is not None:
             notes.append("Recipes without calorie information are excluded when a daily maximum is set.")
     estimated = sum(1 for line in lines if line["estimated"])
@@ -299,7 +310,7 @@ def generate_plan(*, supermarket, servings=1, days=1, meal_types=None, budget_bd
         "unpriced": unpriced,
         "total_cost_bd": total,
         "budget_bd": budget_bd,
-        "notes": _build_notes(missing, lines, max_calories_per_day),
+        "notes": _build_notes(missing, lines, max_calories_per_day, allow_unpriced),
     }
 
 

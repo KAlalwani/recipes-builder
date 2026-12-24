@@ -1,6 +1,6 @@
 import { savePlan, swapRecipe } from "./api.js?v=3";
 import { el } from "./dom.js?v=3";
-import { emptyState, renderPlan, stateFromJson, stateToJson } from "./plan_view.js?v=5";
+import { emptyState, renderPlan, stateFromJson, stateToJson } from "./plan_view.js?v=6";
 import { printMode, renderRecipeSheets } from "./print.js?v=3";
 
 const storageKey = "generatedPlan";

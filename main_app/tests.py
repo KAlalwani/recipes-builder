@@ -26,9 +26,11 @@ from .recipe_images import CUSTOM_RECIPE_IMAGE_PATHS, SPOONACULAR_RECIPE_IMAGE_P
 from .serializers import (
     DietTagSerializer,
     IngredientSerializer,
+    PlanRequestSerializer,
     RecipeIngredientSerializer,
     RecipeSerializer,
     SavedPlanListSerializer,
+    SavedPlanSerializer,
     SuperMarketSerializer,
     ToolSerializer,
     UserPreferenceSerializer,
@@ -46,10 +48,20 @@ class GeneratedPlanPageTests(TestCase):
 
         self.assertTemplateUsed(form_response, "dashboard.html")
         self.assertContains(form_response, 'id="plan-form"')
+        self.assertContains(form_response, 'name="allow_unpriced" checked')
         self.assertNotContains(form_response, 'id="plan-result"')
         self.assertTemplateUsed(result_response, "plan_generated.html")
         self.assertContains(result_response, 'id="plan-result"')
         self.assertNotContains(result_response, 'id="plan-form"')
+
+
+class PlanRequestDefaultsTests(TestCase):
+    def test_api_includes_recipes_with_unpriced_ingredients_by_default(self):
+        supermarket = SuperMarket.objects.create(name="Default plan store")
+        serializer = PlanRequestSerializer(data={"supermarket": supermarket.id})
+
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        self.assertTrue(serializer.validated_data["allow_unpriced"])
 
 
 class DailyCaloriesPlanTests(TestCase):
@@ -62,6 +74,7 @@ class DailyCaloriesPlanTests(TestCase):
             meal_type=meal_type,
             servings=1,
             calories_per_serving=calories,
+            image_url="images/plates/snack_plates/acai.png",
         )
 
     def test_generation_caps_total_calories_per_day_and_skips_unknown_calories(self):
@@ -84,6 +97,29 @@ class DailyCaloriesPlanTests(TestCase):
             "Recipes without calorie information are excluded when a daily maximum is set.",
             plan["notes"],
         )
+
+    def test_generation_skips_recipes_without_images_and_includes_image_url(self):
+        Recipe.objects.create(title="No photo", meal_type="breakfast")
+
+        empty_plan = generate_plan(
+            supermarket=self.supermarket,
+            meal_types=["breakfast"],
+            allow_unpriced=True,
+            seed=1,
+        )
+        self.assertIsNone(empty_plan["days"][0]["meals"][0]["recipe"])
+        self.assertNotIn("allow recipes with missing prices", empty_plan["notes"][0])
+
+        with_photo = self.create_recipe("Has photo", "breakfast", 250)
+        plan = generate_plan(
+            supermarket=self.supermarket,
+            meal_types=["breakfast"],
+            seed=1,
+        )
+
+        recipe = plan["days"][0]["meals"][0]["recipe"]
+        self.assertEqual(recipe["id"], with_photo.id)
+        self.assertEqual(recipe["image_url"], static(with_photo.image_url))
 
     def test_swap_respects_remaining_daily_calories(self):
         current = self.create_recipe("Current breakfast", "breakfast", 200)
@@ -573,6 +609,31 @@ class EntityImageFieldTests(TestCase):
             SuperMarket.objects.get(name="Talabat Mart").image_url,
             "images/supermarkets/talabat_mart.png",
         )
+
+
+class SavedPlanImageTests(TestCase):
+    def test_legacy_saved_plans_resolve_recipe_images_without_mutating_saved_data(self):
+        user = get_user_model().objects.create_user(username="saved-plan-image-user")
+        recipe = Recipe.objects.create(
+            title="Legacy plan recipe",
+            image_url="images/plates/snack_plates/acai.png",
+        )
+        saved_recipe = {"id": recipe.id, "title": recipe.title}
+        saved_plan = SavedPlan.objects.create(
+            user=user,
+            plan={
+                "days": [{"day": 1, "meals": [{"slot": "breakfast", "recipe": saved_recipe}]}],
+                "grocery_list": [],
+            },
+        )
+
+        data = SavedPlanSerializer(saved_plan).data
+
+        self.assertEqual(
+            data["plan"]["days"][0]["meals"][0]["recipe"]["image_url"],
+            static(recipe.image_url),
+        )
+        self.assertNotIn("image_url", saved_plan.plan["days"][0]["meals"][0]["recipe"])
 
 
 class ProfileIconTests(TestCase):

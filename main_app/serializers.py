@@ -193,7 +193,7 @@ class PlanRequestSerializer(serializers.Serializer):
     excluded_ingredient_ids = serializers.ListField(child=serializers.IntegerField(), default=list)
     tool_ids = serializers.ListField(child=serializers.IntegerField(), required=False, allow_null=True)
     seed = serializers.IntegerField(required=False, allow_null=True)
-    allow_unpriced = serializers.BooleanField(default=False)
+    allow_unpriced = serializers.BooleanField(default=True)
     estimate_missing = serializers.BooleanField(default=True)
     use_stock = serializers.BooleanField(default=True)
 
