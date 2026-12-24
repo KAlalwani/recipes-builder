@@ -4,6 +4,7 @@ from decimal import Decimal, InvalidOperation
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
+from main_app.ingredient_aliases import canonical_ingredient_name
 from main_app.models import Ingredient, Price, StoreProduct, SuperMarket
 
 VALID_UNITS = {"g", "ml", "pc", "tsp", "tbsp"}
@@ -30,9 +31,13 @@ class Command(BaseCommand):
                     skipped += 1
                     continue
 
-                ingredient = Ingredient.objects.filter(name__iexact=row["ingredient"].strip()).first()
+                ingredient_name = row["ingredient"].strip()
+                canonical_name = canonical_ingredient_name(ingredient_name)
+                ingredient = Ingredient.objects.filter(name__iexact=canonical_name).first()
+                if ingredient is None and canonical_name.casefold() != ingredient_name.casefold():
+                    ingredient = Ingredient.objects.filter(name__iexact=ingredient_name).first()
                 if ingredient is None:
-                    self.stderr.write(f"Line {line_no}: unknown ingredient '{row['ingredient']}', skipped")
+                    self.stderr.write(f"Line {line_no}: unknown ingredient '{ingredient_name}', skipped")
                     skipped += 1
                     continue
 
@@ -50,13 +55,16 @@ class Command(BaseCommand):
                     continue
 
                 store, _ = SuperMarket.objects.get_or_create(name=row["supermarket"].strip())
-                product, _ = StoreProduct.objects.get_or_create(
+                product, created = StoreProduct.objects.get_or_create(
                     supermarket=store,
                     product_name=row["product_name"].strip(),
                     pack_size=pack_size,
                     pack_unit=unit,
                     defaults={"ingredient": ingredient, "url": (row.get("url") or "").strip()},
                 )
+                if not created and product.ingredient_id != ingredient.id:
+                    product.ingredient = ingredient
+                    product.save(update_fields=["ingredient"])
 
                 latest = product.prices.first()  # newest first
                 if latest and latest.prices_bd == price:

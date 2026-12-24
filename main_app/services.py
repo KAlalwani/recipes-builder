@@ -240,7 +240,7 @@ def _build_notes(missing, lines, max_calories_per_day=None, allow_unpriced=False
 
 def generate_plan(*, supermarket, servings=1, days=1, meal_types=None, budget_bd=None,
                   diet_tag_ids=(), excluded_ingredient_ids=(), tool_ids=None,
-                  stock=None, ratings=None, seed=None, allow_unpriced=False, estimate_missing=True,
+                  stock=None, ratings=None, seed=None, allow_unpriced=True, estimate_missing=True,
                   max_calories_per_day=None):
     """Plan `days` days with one recipe per chosen meal type per day, plus one grocery list.
 
@@ -277,7 +277,7 @@ def generate_plan(*, supermarket, servings=1, days=1, meal_types=None, budget_bd
                     + [r for r in candidates if r.meal_type == SWAPPABLE.get(slot)])
             # stable sort: avoid same-day repeats, then prefer the least used (liked recipes repeat sooner)
             pool.sort(key=lambda r: (r.id in today, used[r.id] / _weight(ratings, r.id)))
-            picked = None
+            eligible = []
             for recipe in pool:
                 if max_calories_per_day is not None:
                     calories = recipe.calories_per_serving
@@ -288,9 +288,17 @@ def generate_plan(*, supermarket, servings=1, days=1, meal_types=None, budget_bd
                     continue
                 if budget_bd is not None and total > budget_bd:
                     continue
-                picked, result = recipe, (lines, unpriced, total)
-                break
+                eligible.append((recipe, lines, unpriced, total))
+                if budget_bd is None:
+                    break
+            if budget_bd is not None:
+                # Choose the least costly feasible meal first so one expensive pick does not
+                # consume the whole-plan budget and unnecessarily leave later slots empty.
+                eligible.sort(key=lambda option: option[3])
+            picked = eligible[0][0] if eligible else None
             if picked:
+                _, lines, unpriced, total = eligible[0]
+                result = (lines, unpriced, total)
                 chosen.append(picked)
                 used[picked.id] += 1
                 today.add(picked.id)
@@ -316,7 +324,7 @@ def generate_plan(*, supermarket, servings=1, days=1, meal_types=None, budget_bd
 
 def swap_recipe(*, plan, day, slot, supermarket, servings=1, budget_bd=None, diet_tag_ids=(),
                 excluded_ingredient_ids=(), tool_ids=None, stock=None, ratings=None, seed=None,
-                allow_unpriced=False, estimate_missing=True, max_calories_per_day=None):
+                allow_unpriced=True, estimate_missing=True, max_calories_per_day=None):
     """Replace the recipe in one slot of an existing plan with a different one.
     Returns the updated plan (grocery list recalculated), or None if no other recipe fits."""
     rng = random.Random(seed)
@@ -385,7 +393,7 @@ def swap_recipe(*, plan, day, slot, supermarket, servings=1, budget_bd=None, die
     return None
 
 
-def plan_for_user(user, days=1, meal_types=None, seed=None, allow_unpriced=False,
+def plan_for_user(user, days=1, meal_types=None, seed=None, allow_unpriced=True,
                   max_calories_per_day=None):
     pref = UserPreference.objects.get(user=user)
     if pref.preferred_supermarket is None:

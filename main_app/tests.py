@@ -1,3 +1,6 @@
+import csv
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from decimal import Decimal
 from io import StringIO
 from types import SimpleNamespace
@@ -12,6 +15,7 @@ from django.templatetags.static import static
 from .models import (
     DietTag,
     Ingredient,
+    Price,
     Recipe,
     RecipeIngredient,
     RecipeStep,
@@ -23,6 +27,7 @@ from .models import (
     Tool,
 )
 from .recipe_images import CUSTOM_RECIPE_IMAGE_PATHS, SPOONACULAR_RECIPE_IMAGE_PATHS
+from .management.commands.enrich_recipe_metadata import RECIPE_METADATA
 from .serializers import (
     DietTagSerializer,
     IngredientSerializer,
@@ -35,7 +40,7 @@ from .serializers import (
     ToolSerializer,
     UserPreferenceSerializer,
 )
-from .services import build_grocery_list, generate_plan, swap_recipe
+from .services import build_grocery_list, candidate_recipes, generate_plan, swap_recipe
 
 
 class GeneratedPlanPageTests(TestCase):
@@ -53,6 +58,72 @@ class GeneratedPlanPageTests(TestCase):
         self.assertTemplateUsed(result_response, "plan_generated.html")
         self.assertContains(result_response, 'id="plan-result"')
         self.assertNotContains(result_response, 'id="plan-form"')
+
+
+class RecipeDietMetadataTests(TestCase):
+    def test_halal_vegetarian_filters_include_verified_recipes_and_exclude_flagged_ingredients(self):
+        meal_types = {
+            "Acai Bowl": "breakfast",
+            "Autumn Apple Pie": "lunch",
+            "Avocado Toast": "breakfast",
+            "Balaleet": "breakfast",
+            "Best Chocolate Chip Cookies": "lunch",
+            "Easy Tabouleh": "dinner",
+            "Egg Tart": "dessert",
+            "Foul Medames": "breakfast",
+            "Hummus": "snack",
+            "Loaded Veggie Omelet": "breakfast",
+            "Margherita Pizza": "dinner",
+            "Mujaddara": "dinner",
+            "Overnight Oatmeal": "breakfast",
+            "Pancakes": "breakfast",
+            "Ratatouille": "dinner",
+            "Winter Fattoush Salad": "dinner",
+        }
+        recipes = {
+            title: Recipe.objects.create(
+                title=title,
+                meal_type=meal_types.get(title, "lunch"),
+                image_url="images/example.png",
+            )
+            for title in RECIPE_METADATA
+        }
+        call_command("enrich_recipe_metadata", stdout=StringIO())
+
+        halal = DietTag.objects.get(name="Halal")
+        vegetarian = DietTag.objects.get(name="Vegetarian")
+        candidates = {
+            candidate.title
+            for candidate in candidate_recipes([halal.id, vegetarian.id], [], None, None)
+        }
+
+        self.assertIn("Acai Bowl", candidates)
+        self.assertIn("Foul Medames", candidates)
+        self.assertIn("Ratatouille", candidates)
+        self.assertNotIn("Chicken Katsu Curry", candidates)
+        self.assertNotIn("Lebanese Lentil Soup", candidates)
+        self.assertNotIn("Mango Fried Rice", candidates)
+        self.assertNotIn("Mom's Mushroom Soup", candidates)
+        self.assertFalse(
+            recipes["Lebanese Lentil Soup"].diet_tags.filter(
+                name__in=["Halal", "Vegetarian", "Vegan"],
+            ).exists()
+        )
+        plan = generate_plan(
+            supermarket=SuperMarket.objects.create(name="Halal vegetarian plan store"),
+            days=3,
+            servings=2,
+            meal_types=["breakfast", "lunch", "dinner"],
+            diet_tag_ids=[halal.id, vegetarian.id],
+            seed=1,
+        )
+        chosen = [
+            meal["recipe"]
+            for day in plan["days"]
+            for meal in day["meals"]
+        ]
+        self.assertEqual(len(chosen), 9)
+        self.assertTrue(all(recipe and recipe["image_url"] for recipe in chosen), chosen)
 
 
 class PlanRequestDefaultsTests(TestCase):
@@ -111,6 +182,13 @@ class DailyCaloriesPlanTests(TestCase):
         self.assertNotIn("allow recipes with missing prices", empty_plan["notes"][0])
 
         with_photo = self.create_recipe("Has photo", "breakfast", 250)
+        ingredient = Ingredient.objects.create(name="Unpriced breakfast ingredient")
+        RecipeIngredient.objects.create(
+            recipe=with_photo,
+            ingredient=ingredient,
+            quantity="1",
+            unit="pc",
+        )
         plan = generate_plan(
             supermarket=self.supermarket,
             meal_types=["breakfast"],
@@ -120,6 +198,45 @@ class DailyCaloriesPlanTests(TestCase):
         recipe = plan["days"][0]["meals"][0]["recipe"]
         self.assertEqual(recipe["id"], with_photo.id)
         self.assertEqual(recipe["image_url"], static(with_photo.image_url))
+        self.assertIn(ingredient.name, plan["unpriced"])
+
+    def test_budget_prefers_lower_cost_meals_to_fill_more_slots(self):
+        def create_priced_recipe(title, meal_type, cost):
+            ingredient = Ingredient.objects.create(name=f"{title} ingredient")
+            recipe = self.create_recipe(title, meal_type, None)
+            RecipeIngredient.objects.create(
+                recipe=recipe,
+                ingredient=ingredient,
+                quantity="1",
+                unit="pc",
+            )
+            product = StoreProduct.objects.create(
+                supermarket=self.supermarket,
+                ingredient=ingredient,
+                product_name=f"{title} pack",
+                pack_size="1",
+                pack_unit="pc",
+            )
+            Price.objects.create(store_product=product, prices_bd=Decimal(cost))
+            return recipe
+
+        expensive_breakfast = create_priced_recipe("Expensive breakfast", "breakfast", "9.000")
+        affordable_breakfast = create_priced_recipe("Affordable breakfast", "breakfast", "2.000")
+        lunch = create_priced_recipe("Lunch", "lunch", "8.000")
+
+        plan = generate_plan(
+            supermarket=self.supermarket,
+            servings=1,
+            meal_types=["breakfast", "lunch"],
+            budget_bd=Decimal("10.000"),
+            allow_unpriced=False,
+            seed=1,
+        )
+
+        meals = {meal["slot"]: meal["recipe"] for meal in plan["days"][0]["meals"]}
+        self.assertEqual(meals["breakfast"]["id"], affordable_breakfast.id)
+        self.assertEqual(meals["lunch"]["id"], lunch.id)
+        self.assertNotEqual(meals["breakfast"]["id"], expensive_breakfast.id)
 
     def test_swap_respects_remaining_daily_calories(self):
         current = self.create_recipe("Current breakfast", "breakfast", 200)
@@ -218,6 +335,34 @@ class StockAmountComparisonTests(TestCase):
                     lines[0]["store_image_url"],
                     static("images/supermarkets/stock-test.png"),
                 )
+
+
+class ImportPricesTests(TestCase):
+    def test_import_maps_aliases_and_reimport_does_not_duplicate_prices(self):
+        canonical = Ingredient.objects.create(name="Cumin")
+        duplicate = Ingredient.objects.create(name="Ground cumin")
+        call_command("dedupe_ingredients", stdout=StringIO())
+        self.assertFalse(Ingredient.objects.filter(pk=duplicate.pk).exists())
+
+        with TemporaryDirectory() as directory:
+            csv_path = Path(directory) / "prices.csv"
+            with csv_path.open("w", newline="", encoding="utf-8") as csv_file:
+                writer = csv.writer(csv_file)
+                writer.writerow([
+                    "supermarket", "ingredient", "product_name", "pack_size",
+                    "pack_unit", "price_bd", "url",
+                ])
+                writer.writerow([
+                    "Estimated (placeholder)", "Ground cumin", "Ground cumin 100 g",
+                    "100", "g", "0.500", "",
+                ])
+
+            call_command("import_prices", str(csv_path), stdout=StringIO())
+            call_command("import_prices", str(csv_path), stdout=StringIO())
+
+        product = StoreProduct.objects.get(product_name="Ground cumin 100 g")
+        self.assertEqual(product.ingredient_id, canonical.id)
+        self.assertEqual(Price.objects.filter(store_product=product).count(), 1)
 
 
 class SeedCustomRecipesTests(TestCase):
