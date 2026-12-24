@@ -43,25 +43,21 @@ function render(plans) {
       planLink.append(el("span", "Open plan", { className: "saved-plan-card__placeholder" }));
     }
     const heading = el("h2");
-    heading.append(el("a", plan.name || "Plan", { href: `/plans/${plan.id}/` }));
-    const details = el("dl", undefined, { className: "saved-plan-card__details" });
-    const addDetail = (label, value) => {
-      details.append(el("dt", label), el("dd", value));
-    };
-    addDetail("Saved", new Date(plan.created_at).toLocaleDateString());
-    const store = el("dd", undefined, { className: "saved-plan-store" });
-    if (plan.supermarket_image_url) {
-      store.append(el("img", undefined, {
-        src: plan.supermarket_image_url,
-        alt: "",
-        className: "supermarket-logo",
-        loading: "lazy",
-      }));
-    }
-    store.append(el("span", plan.supermarket_name ?? "-"));
-    details.append(el("dt", "Store"), store);
-    addDetail("Meals", `${plan.days} day(s): ${plan.meal_types.join(", ")}`);
-    addDetail("Total", `BD ${Number(plan.total_cost_bd).toFixed(3)}`);
+    const planTitle = plan.name || "Plan";
+    heading.classList.toggle("is-long", planTitle.length > 14);
+    heading.classList.toggle("is-very-long", planTitle.length > 28);
+    heading.append(el("a", planTitle, { href: `/plans/${plan.id}/` }));
+    const details = el("div", undefined, { className: "saved-plan-card__details" });
+    const date = el("span", new Date(plan.created_at).toLocaleDateString(), {
+      className: "saved-plan-card__date",
+    });
+    const summary = el("div", undefined, { className: "saved-plan-card__summary" });
+    const mealCount = plan.days * plan.meal_types.length;
+    summary.append(
+      el("strong", `${mealCount} meals`, { className: "saved-plan-card__meals" }),
+      el("span", `BD ${Number(plan.total_cost_bd).toFixed(3)}`, { className: "saved-plan-card__total" }),
+    );
+    details.append(date, summary);
 
     const deleteButton = el("button", undefined, {
       type: "button",
@@ -92,7 +88,9 @@ function render(plans) {
     });
     const actions = el("div", undefined, { className: "saved-plan-card__actions" });
     actions.append(deleteButton);
-    card.append(planLink, heading, details, actions);
+    const header = el("div", undefined, { className: "saved-plan-card__header" });
+    header.append(heading, date);
+    card.append(header, planLink, details, actions);
     plansEl.append(card);
   }
 }

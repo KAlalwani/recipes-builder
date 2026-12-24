@@ -2,24 +2,31 @@
 {% load static %}
 
 {% block head %}
-<link rel="stylesheet" href="{% static 'css/plan.css' %}?v=9">
+<link rel="stylesheet" href="{% static 'css/plan.css' %}?v=10">
 <style>
     #status.error { color: var(--primary); }
     #plans-list { display: flex; gap: 1.5rem; margin: 1.5rem auto; max-width: 76rem; min-width: 0; overflow-x: auto; padding: 2rem clamp(0.75rem, 3vw, 2rem) 1.5rem; scroll-snap-type: x proximity; background: url("{% static 'images/assets/blanket.png' %}") left top / auto repeat; }
     #plans-list[hidden] { display: none; }
     #plans-list.is-expanded { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); overflow-x: visible; }
-    .saved-plan-card { position: relative; display: flex; flex: 0 0 min(78vw, 16.5rem); flex-direction: column; gap: 0.4rem; min-width: 0; min-height: 19rem; border: 0; border-radius: 0; padding: 0.45rem 0.6rem 0.7rem; overflow: visible; background: transparent url("{% static 'images/assets/note.png' %}") center / 100% 100% no-repeat; box-shadow: none; scroll-snap-align: start; }
-    .saved-plan-card::before { position: absolute; top: -0.45rem; left: 50%; width: 0.55rem; height: 0.55rem; content: ""; background: var(--secondary); border-radius: 50%; transform: translateX(-50%); }
-    .saved-plan-card__preview { display: grid; place-items: center; min-height: 10rem; color: inherit; text-decoration: none; }
-    .saved-plan-card__image { width: 100%; height: 10rem; object-fit: contain; filter: drop-shadow(0 7px 8px rgb(66 45 28 / 14%)); }
+    .saved-plan-card { position: relative; display: flex; flex: 0 0 min(78vw, 16.5rem); flex-direction: column; align-items: center; gap: 0.2rem; min-width: 0; min-height: 25rem; border: 0; border-radius: 0; padding: 2rem 0.75rem 1rem; overflow: visible; background: transparent url("{% static 'images/assets/note.png' %}") center / 100% 100% no-repeat; box-shadow: none; scroll-snap-align: start; }
+    .saved-plan-card::before { position: absolute; top: -0.3rem; left: 50%; width: 1rem; height: 1rem; content: ""; background: var(--secondary); border-radius: 50%; transform: translateX(-50%); }
+    .saved-plan-card__preview { display: grid; place-items: center; align-self: center; width: 100%; height: 12.5rem; min-height: 12.5rem; margin: 0.35rem auto 0; color: inherit; text-decoration: none; }
+    .saved-plan-card__image { width: 12.5rem; height: 12.5rem; object-fit: contain; border-radius: 50%; filter: drop-shadow(0 5px 7px rgb(66 45 28 / 13%)); }
     .saved-plan-card__placeholder { color: #666; }
-    .saved-plan-card > h2, .saved-plan-card > dl, .saved-plan-card > .saved-plan-card__actions { margin-right: 1rem; margin-left: 1rem; }
-    .saved-plan-card h2 { margin: 0; color: var(--primary); font-family: var(--font-display); font-size: 1.05rem; line-height: 1.05; }
-    .saved-plan-card h2 a { text-decoration: none; }
-    .saved-plan-card__details { display: grid; grid-template-columns: auto 1fr; gap: 0.22rem 0.5rem; margin: 0; padding: 0.65rem; background: rgb(255 253 248 / 92%); font-size: 0.76rem; }
-    .saved-plan-card__details dt { font-weight: 600; }
-    .saved-plan-card__details dd { margin: 0; }
-    .saved-plan-card__actions { position: absolute; right: 0.75rem; bottom: 0.65rem; margin: 0; display: flex; justify-content: flex-end; }
+    .saved-plan-card > h2, .saved-plan-card > .saved-plan-card__actions { margin-right: 0.75rem; margin-left: 0.75rem; }
+    .saved-plan-card h2 { display: flex; align-items: flex-end; justify-content: flex-start; width: 100%; min-height: 3rem; margin: 0; color: var(--secondary); font-family: var(--font-display); font-size: clamp(2rem, 3.5vw, 2.75rem); line-height: 1.02; text-align: left; }
+    .saved-plan-card h2.is-long { min-height: 3rem; font-size: 1.25rem; line-height: 1; }
+    .saved-plan-card h2.is-very-long { font-size: 1rem; line-height: 1; }
+    .saved-plan-card h2 a { display: -webkit-box; max-width: 100%; min-width: 0; overflow: hidden; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+    .saved-plan-card__header { display: grid; align-content: start; width: 100%; height: 5rem; flex: 0 0 5rem; }
+    .saved-plan-card h2 a { color: var(--secondary); text-decoration: none; }
+    .saved-plan-card__date { align-self: flex-end; margin: -0.05rem 0.75rem 0 0; color: var(--secondary); font-family: var(--font-body); font-size: 1.05rem; font-weight: 700; text-align: right; }
+    .saved-plan-card__details { width: 100%; margin: auto 0 0; padding: 0.15rem 0.75rem 0; background: transparent; }
+    .saved-plan-card__summary { display: flex; justify-content: space-between; align-items: end; gap: 0.75rem; margin-top: 0.35rem; }
+    .saved-plan-card__meals { max-width: 7rem; color: var(--secondary); font-family: var(--font-display); font-size: 1.65rem; font-weight: 400; line-height: 0.82; }
+    .saved-plan-card__total { padding: 0.12rem 0.2rem; border-top: 0.12rem solid var(--primary); border-bottom: 0.12rem solid var(--primary); color: #666; font-family: var(--font-accent); font-size: 1.05rem; line-height: 1.05; white-space: nowrap; }
+    .saved-plan-card__actions { position: absolute; top: 0.55rem; right: 0.55rem; margin: 0; display: flex; justify-content: flex-end; opacity: 0; transition: opacity 120ms ease; }
+    .saved-plan-card:hover .saved-plan-card__actions, .saved-plan-card:focus-within .saved-plan-card__actions { opacity: 1; }
 </style>
 {% endblock head %}
 
@@ -29,5 +36,5 @@
     <p id="empty-message" hidden>No saved plans yet. <a href="/dashboard">Generate one</a> and press "Save this plan".</p>
     <button id="plans-toggle" type="button" aria-expanded="false" aria-controls="plans-list" hidden>Expand all plans</button>
     <section id="plans-list" aria-label="Saved meal plans" hidden></section>
-    <script type="module" src="{% static 'main_app/js/plans.js' %}?v=6"></script>
+    <script type="module" src="{% static 'main_app/js/plans.js' %}?v=7"></script>
 {% endblock %}
