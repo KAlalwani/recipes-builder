@@ -3,21 +3,25 @@
 
 {% block head %}
 <style>
-    .profile-layout { display: grid; grid-template-columns: minmax(13rem, 0.45fr) minmax(0, 1.9fr); gap: 2.5rem; align-items: start; max-width: 70rem; margin: 0 auto; }
+    .profile-layout { display: grid; grid-template-columns: minmax(15rem, 0.58fr) minmax(0, 1.65fr); gap: 2.75rem; align-items: start; max-width: 72rem; margin: 0 auto; }
     .profile-account, .profile-main { min-width: 0; }
     .profile-main { display: grid; gap: 0.35rem; }
     section.card-section { border: 0; border-radius: 0; padding: 0.9rem 0; margin: 0; min-width: 0; background: transparent; box-shadow: none; }
-    .profile-account section.card-section { position: sticky; top: 1rem; padding: 0.5rem 0 0.5rem 1.2rem; border-left: 0.8rem solid transparent; border-image: repeating-linear-gradient(0deg, var(--primary) 0 0.7rem, #fff8f1 0.7rem 1.4rem) 30; }
+    .profile-account section.card-section { position: sticky; top: 1rem; margin-top: 4.5rem; padding: 5.25rem 1rem 1.25rem; border-left: 0; background: url("{% static 'images/assets/blanket.png' %}") left top / auto repeat; }
     form.profile-form { display: grid; gap: 0.75rem; }
     form.profile-form label { display: grid; gap: 0.25rem; }
     form.profile-form input:not([type="checkbox"]), form.profile-form select { box-sizing: border-box; min-width: 0; width: 100%; }
     #diet-options, #tool-options { gap: 0.75rem; }
     #prefs-form .supermarket-select-row select { width: 0; }
-    .account-heading { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.8rem; }
+    .account-heading { display: grid; justify-items: center; gap: 0.75rem; }
     .account-heading-copy { flex: 1 1 auto; min-width: 0; }
     .account-heading-copy h2 { margin: 0 0 0.2rem; color: var(--secondary); font-size: 1.2rem; text-align: left; }
+    .account-heading-copy { width: 100%; text-align: center; }
+    .account-heading-copy h2 { text-align: center; }
     .account-heading-copy p { margin: 0; font-size: 0.9rem; }
-    #account-profile-icon { width: 6.25rem; height: 6.25rem; flex: 0 0 6.25rem; object-fit: contain; padding: 0.4rem; box-sizing: border-box; border: 2px solid var(--primary); border-radius: 50%; outline: 0.15rem solid var(--primary); outline-offset: 0.18rem; background: var(--surface); }
+    .profile-account .account-heading-copy, .profile-account .account-ratings, .profile-account #account-status, .profile-account #edit-account { position: relative; z-index: 1; background: var(--surface); }
+    .profile-account .account-heading-copy { padding: 0.9rem 0.75rem 0.65rem; border-radius: 0.7rem 0.7rem 0 0; }
+    #account-profile-icon { position: absolute; z-index: 3; top: -5rem; left: 50%; width: 10rem; height: 10rem; object-fit: contain; padding: 0.5rem; box-sizing: border-box; border: 2px solid var(--primary); border-radius: 50%; outline: 0.15rem solid var(--primary); outline-offset: 0.18rem; background: var(--surface); transform: translateX(-50%); }
     #account-profile-icon[hidden] { display: none; }
     #profile-icon-options .image-option { width: 4.75rem; height: 4.75rem; }
     #profile-icon-options .profile-icon-option--empty { color: #555; background: #eee; }
@@ -29,12 +33,33 @@
     .chip { border: 1px solid var(--secondary); border-radius: 999px; padding: 0.2rem 0.7rem; background: var(--secondary); color: #fff; cursor: pointer; }
     .chip.ingredient-chip { position: relative; width: 3.5rem; height: 3.5rem; padding: 0.2rem; border: 0; border-radius: 0.5rem; background: transparent; }
     #prefs-form #diet-options label, #prefs-form #tool-options label { display: inline-grid; }
+    #prefs-form #diet-options, #prefs-form #tool-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.65rem, 1fr)); justify-items: center; gap: 1.6rem 0.35rem; padding: 0.65rem 0.1rem 1.35rem; }
+    #prefs-form #diet-options label, #prefs-form #tool-options label { width: 3.6rem; height: 3.6rem; }
+    #prefs-form #diet-options .image-option img, #prefs-form #tool-options .image-option img { max-width: 3.15rem; max-height: 3.15rem; }
+    #prefs-form #diet-options .option-label, #prefs-form #tool-options .option-label { max-width: 5.25rem; }
+    #profile-excluded-picker { display: flex; align-items: center; gap: 0.5rem; }
+    #profile-excluded-picker input { flex: 1 1 auto; min-width: 0; }
     .review { border-top: 1px solid rgb(58 101 39 / 18%); padding: 0.7rem 0; }
-    .summary p { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 0; }
-    .summary a { display: grid; place-items: center; min-height: 8rem; padding: 0.7rem; color: var(--primary); border-bottom: 0.25rem solid var(--primary); font-family: var(--font-display); font-size: 1rem; text-decoration: none; }
+    .review { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.4rem; }
+    .review > p { flex-basis: 100%; margin: 0.25rem 0 0; }
+    .summary p { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; margin: 0; }
+    .summary a { display: grid; grid-template-rows: 5.5rem auto; place-items: center; min-height: 7rem; padding: 0.55rem; color: var(--secondary); border: 0; border-bottom: 0; font-family: var(--font-display); font-size: 0.8rem; text-decoration: none; }
+    .summary a img { width: 100%; height: 5.5rem; object-fit: contain; }
+    .account-ratings { margin-top: 0; padding: 0.75rem; border-radius: 0 0 0.7rem 0.7rem; text-align: center; }
+    .account-ratings h3 { margin: 0 0 0.4rem; color: var(--secondary); font-size: 0.95rem; text-align: left; }
+    .review-delete { display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; min-height: 0; margin-left: 0.35rem; padding: 0; border: 0; border-radius: 50%; color: var(--primary); background: transparent; box-shadow: none; font-family: var(--font-display); font-size: 1.1rem; }
+    .review-delete svg { width: 1rem; height: 1rem; }
+    #edit-account { display: flex; width: fit-content; margin: 0.75rem auto; color: var(--primary); background: transparent; border-color: var(--primary); box-shadow: none; }
+    #edit-account:hover { color: #fff; background: var(--primary); }
+    #edit-account[hidden] { display: none; }
+    .summary-shortcut--plans { position: relative; min-height: 9rem !important; grid-template-rows: 7rem auto !important; }
+    .summary-shortcut--plans img:first-child { position: relative; z-index: 1; height: 7rem !important; }
+    .summary-shortcut__meal { position: absolute; z-index: 2; top: 50%; left: 50%; width: 3.5rem !important; height: 3.5rem !important; transform: translate(-50%, -50%); }
     .profile-main .card-section + .card-section { border-top: 1px solid rgb(58 101 39 / 12%); }
     .profile-main h2 { color: var(--primary); font-size: 1.15rem; text-align: left; }
     #prefs-form fieldset { border: 0; border-top: 1px solid rgb(58 101 39 / 18%); border-radius: 0; padding-left: 0; padding-right: 0; }
+    #prefs-form .profile-value-label { display: grid; gap: 0.35rem; color: var(--secondary); font-family: var(--font-display); font-size: 0.95rem; }
+    #prefs-form > div:last-of-type { display: flex; justify-content: flex-end; }
     @media (max-width: 28rem) {
         .profile-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
         .summary p { grid-template-columns: minmax(0, 1fr); }
@@ -69,14 +94,24 @@
                     <button type="button" id="cancel-account-edit">Cancel</button>
                 </form>
                 <p id="account-status" role="status"></p>
+                <section class="account-ratings">
+                    <h3>My ratings</h3>
+                    <div id="my-reviews"></div>
+                </section>
             </section>
         </aside>
 
         <div class="profile-main">
             <section class="card-section summary">
-                <p><a href="/plans/">My plans (<span id="plans-count">0</span>)</a>
-                   <a href="/stock/">My stock (<span id="stock-count">0</span>)</a>
-                   <a href="/recipes/">Browse recipes</a></p>
+                <p>
+                    <a href="/plans/" class="summary-shortcut--plans">
+                        <img src="{% static 'images/assets/note.png' %}" alt="">
+                        <img class="summary-shortcut__meal" src="{% static 'images/plates/breakfast_plates/avocado_toast.png' %}" alt="">
+                        <span>My plans (<span id="plans-count">0</span>)</span>
+                    </a>
+                    <a href="/stock/"><img src="{% static 'images/tools/fridge.png' %}" alt=""><span>My stock (<span id="stock-count">0</span>)</span></a>
+                    <a href="/recipes/"><img src="{% static 'images/plates/breakfast_plates/avocado_toast.png' %}" alt=""><span>Browse recipes</span></a>
+                </p>
             </section>
 
             <section class="card-section flex flex-col">
@@ -89,26 +124,24 @@
                             <div id="supermarket-options" class="supermarket-options" role="radiogroup" aria-label="Supermarket"></div>
                         </div>
                     </label>
-                    <label>Servings per meal <input type="number" name="servings" min="1" value="1"></label>
-                    <label>Budget per plan in BD (optional) <input type="number" name="budget" min="0" step="0.001"></label>
+                    <label class="profile-value-label">Servings per meal <input type="number" name="servings" min="1" value="1"></label>
+                    <label class="profile-value-label">Budget per plan in BD (optional) <input type="number" name="budget" min="0" step="0.001"></label>
                     <fieldset><legend>Dietary restrictions</legend><div id="diet-options"></div></fieldset>
                     <fieldset><legend>Kitchen tools I have</legend><div id="tool-options"></div></fieldset>
                     <fieldset>
                         <legend>Never include these ingredients (allergies, dislikes)</legend>
-                        <div id="excluded-chips"></div>
-                        <input type="text" name="excluded_input" list="ingredient-list" autocomplete="off" placeholder="Start typing an ingredient">
+                        <div id="profile-excluded-picker">
+                            <input type="text" name="excluded_input" list="ingredient-list" autocomplete="off" placeholder="Start typing an ingredient">
+                            <button type="button" id="add-excluded">Add</button>
+                        </div>
                         <datalist id="ingredient-list"></datalist>
-                        <button type="button" id="add-excluded">Add</button>
+                        <div id="excluded-chips"></div>
                     </fieldset>
                     <div><button type="submit">Save preferences</button></div>
                 </form>
                 <p id="prefs-status" role="status"></p>
             </section>
 
-            <section class="card-section">
-                <h2>My ratings</h2>
-                <div id="my-reviews"></div>
-            </section>
         </div>
     </div>
 

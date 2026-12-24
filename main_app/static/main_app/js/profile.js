@@ -137,7 +137,24 @@ function renderReviews(reviews) {
     item.append(el("a", review.recipe_title, { href: `/recipes/${review.recipe}/` }), " ",
                 starRating(review.stars));
     if (review.comment) item.append(el("p", review.comment));
-    const remove = el("button", "Delete", { type: "button" });
+    const remove = el("button", undefined, {
+      type: "button",
+      className: "review-delete",
+      ariaLabel: `Delete rating for ${review.recipe_title}`,
+      title: "Delete rating",
+    });
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", "M3 6h18M8 6V3h8v3m-9 0 1 15h8l1-15M10 10v7M14 10v7");
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", "2");
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("stroke-linejoin", "round");
+    svg.append(path);
+    remove.append(svg);
     remove.addEventListener("click", async () => {
       try {
         await deleteReview(review.id);

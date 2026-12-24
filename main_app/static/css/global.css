@@ -40,6 +40,7 @@ nav form button {
     font-family: var(--font-body);
     text-decoration: none;
 }
+nav form button { color: #fff; }
 nav > a {
     position: relative;
     padding: 0.45rem 0.2rem;
@@ -353,6 +354,8 @@ button.image-only-chip:active {
 .supermarket-options { min-width: 0; }
 .supermarket-option { width: 5rem; height: 3.75rem; }
 .supermarket-option img { width: 100%; height: 100%; }
+.supermarket-option__empty { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; color: var(--primary); border: 2px solid currentColor; border-radius: 50%; font-family: var(--font-display); font-size: 1.5rem; line-height: 1; }
+.supermarket-option:has(.supermarket-option__empty) img { display: none; }
 .supermarket-logo { width: 2.5rem; height: 2.5rem; flex: 0 0 auto; object-fit: contain; }
 .saved-plan-store, .plan-store, .store-source { position: relative; display: inline-flex; align-items: center; gap: 0.35rem; }
 .plan-store > span, .plan-store > strong,

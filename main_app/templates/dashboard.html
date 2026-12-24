@@ -33,26 +33,29 @@
     #excluded-picker { display: flex; align-items: center; gap: 0.5rem; }
     #excluded-picker input { flex: 1 1 auto; min-width: 0; }
     #excluded-chips { display: flex; flex-wrap: wrap; gap: 0.7rem; min-height: 4.5rem; margin-top: 0.75rem; padding-top: 0.25rem; }
-    #diet-options, #tool-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.25rem, 1fr)); justify-items: center; gap: 1.7rem 0.55rem; padding: 0.65rem 0.2rem 1.35rem; }
-    #diet-options label, #tool-options label { display: inline-grid; width: 4rem; height: 4rem; margin: 0 !important; }
-    #diet-options .image-option img, #tool-options .image-option img { max-width: 3.45rem; max-height: 3.45rem; }
+    #diet-options, #tool-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(4.65rem, 1fr)); justify-items: center; gap: 1.6rem 0.35rem; padding: 0.65rem 0.1rem 1.35rem; }
+    #diet-options label, #tool-options label { display: inline-grid; width: 3.6rem; height: 3.6rem; margin: 0 !important; }
+    #diet-options .image-option img, #tool-options .image-option img { max-width: 3.15rem; max-height: 3.15rem; }
     #diet-options .option-label, #tool-options .option-label { max-width: 5.25rem; }
+    #plan-form .budget-field, #plan-form .servings-field { text-align: left; }
+    #plan-form .budget-field > span, #plan-form .servings-field__label { color: var(--secondary); font-weight: 700; }
+    #excluded-picker button { flex: 0 0 auto; }
     #plan-form .form-actions { display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.5rem; }
-    #plan-loader { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: var(--background); }
+    #plan-loader { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; overflow: hidden; background: #F2F0E4; }
     #plan-loader[hidden] { display: none; }
-    .plan-loader__content { display: grid; justify-items: center; gap: 1.25rem; }
-    .plan-loader__scene { position: relative; width: 13rem; height: 13rem; overflow: visible; }
-    .plan-loader__pot { position: absolute; z-index: 3; right: 1.5rem; bottom: 0.5rem; left: 1.5rem; width: 10rem; height: 8rem; object-fit: contain; }
-    .plan-loader__spoon { position: absolute; z-index: 2; top: -0.75rem; left: 4.1rem; width: 6rem; height: 8rem; object-fit: contain; transform: rotate(180deg); transform-origin: 50% 100%; animation: stir-spoon 0.85s ease-in-out infinite alternate; }
-    .plan-loader__food { position: absolute; z-index: 1; top: -52vh; width: 4rem; height: 4rem; object-fit: contain; animation: fall-food 1.9s cubic-bezier(.3, .1, .85, .6) infinite; }
-    .plan-loader__food--one { left: 4.5rem; animation-delay: 0s; }
-    .plan-loader__food--two { left: 5.75rem; animation-delay: 0.35s; }
-    .plan-loader__food--three { left: 7rem; animation-delay: 0.7s; }
+    .plan-loader__content { display: grid; justify-items: center; gap: 1.5rem; }
+    .plan-loader__scene { --size: min(24rem, 90vw, 65vh); position: relative; width: var(--size); height: var(--size); }
+    .plan-loader__pot { position: absolute; z-index: 3; bottom: 2%; left: 7%; width: 86%; height: 64%; object-fit: contain; object-position: bottom; }
+    .plan-loader__spoon { position: absolute; z-index: 2; top: -4%; left: 26%; width: 48%; height: 66%; object-fit: contain; animation: stir-spoon 0.8s ease-in-out infinite alternate; }
+    .plan-loader__food { position: absolute; z-index: 1; top: 40%; width: 28%; height: 28%; object-fit: contain; opacity: 0; animation: fall-food 1.8s cubic-bezier(.4, 0, .9, .6) infinite; }
+    .plan-loader__food--one { left: 24%; }
+    .plan-loader__food--two { left: 36%; animation-delay: 0.6s; }
+    .plan-loader__food--three { left: 48%; animation-delay: 1.2s; }
     #plan-loader[data-scene="stir"] .plan-loader__food { display: none; }
     #plan-loader[data-scene="fall"] .plan-loader__spoon { display: none; }
-    .plan-loader__content p { margin: 0; color: var(--secondary); font-family: var(--font-display); font-size: clamp(1.5rem, 4vw, 2.5rem); }
-    @keyframes stir-spoon { from { transform: rotate(168deg); } to { transform: rotate(192deg); } }
-    @keyframes fall-food { 0% { transform: translateY(0) rotate(0); opacity: 1; } 100% { transform: translateY(calc(52vh + 6rem)) rotate(220deg); opacity: 1; } }
+    .plan-loader__content p { margin: 0; color: #3A6527; font-family: "Ultra", serif; font-size: clamp(1.75rem, 5vw, 3rem); }
+    @keyframes stir-spoon { from { transform: translateX(-22%) rotate(164deg); } to { transform: translateX(22%) rotate(196deg); } }
+    @keyframes fall-food { 0% { transform: translateY(-70vh) rotate(0); opacity: 0; } 10% { opacity: 1; } 100% { transform: translateY(0) rotate(220deg); opacity: 1; } }
     @media (max-width: 34rem) {
         #plan-form .inline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         #diet-options, #tool-options { grid-template-columns: repeat(3, minmax(5rem, 1fr)); }
@@ -100,7 +103,7 @@
                     <input type="number" name="servings" min="1" value="2" required aria-label="Number of servings per meal">
                 </span>
             </label>
-            <label>Budget for the whole plan, in BD (optional)
+            <label class="budget-field"><span>Budget for the whole plan in BD <small>(optional)</small></span>
                 <input type="number" name="budget" min="0" step="0.001">
             </label>
             <label>Maximum calories per person per day (optional)

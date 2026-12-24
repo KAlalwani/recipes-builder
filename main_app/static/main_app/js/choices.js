@@ -4,7 +4,7 @@ export function fillImageOptions(container, name, items, selected = []) {
   const selectedValues = new Set(selected.map(String));
   container.replaceChildren();
   container.classList.add("image-choice-grid");
-  for (const item of items) {
+  for (const item of [...items].sort((a, b) => a.name.localeCompare(b.name))) {
     const input = el("input", undefined, {
       type: "checkbox",
       name,
@@ -49,7 +49,8 @@ export function fillSupermarketOptions(container, select, stores, allowEmpty = f
         loading: "lazy",
       }));
     } else {
-      button.append(el("span", "—", { className: "supermarket-option__empty", ariaHidden: "true" }));
+      const icon = store.id === "" ? "∅" : "≈";
+      button.append(el("span", icon, { className: "supermarket-option__empty", ariaHidden: "true" }));
     }
     button.append(el("span", store.name, { className: "image-option__label" }));
     button.addEventListener("click", () => {

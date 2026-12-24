@@ -5,6 +5,9 @@
 <link rel="stylesheet" href="{% static 'css/plan.css' %}?v=10">
 <style>
     #status.error { color: var(--primary); }
+    h1 { color: var(--secondary); }
+    #plans-toggle { width: 2.75rem; height: 2.75rem; min-height: 2.75rem; margin: 0 auto 0.5rem; padding: 0.55rem; border: 0; border-radius: 50%; color: var(--primary); background: transparent; box-shadow: none; }
+    #plans-toggle svg { width: 100%; height: 100%; }
     #plans-list { display: flex; gap: 1.5rem; margin: 1.5rem auto; max-width: 76rem; min-width: 0; overflow-x: auto; padding: 2rem clamp(0.75rem, 3vw, 2rem) 1.5rem; scroll-snap-type: x proximity; background: url("{% static 'images/assets/blanket.png' %}") left top / auto repeat; }
     #plans-list[hidden] { display: none; }
     #plans-list.is-expanded { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); overflow-x: visible; }
@@ -34,7 +37,9 @@
     <h1>My plans</h1>
     <p id="status" role="status"></p>
     <p id="empty-message" hidden>No saved plans yet. <a href="/dashboard">Generate one</a> and press "Save this plan".</p>
-    <button id="plans-toggle" type="button" aria-expanded="false" aria-controls="plans-list" hidden>Expand all plans</button>
+    <button id="plans-toggle" type="button" aria-expanded="false" aria-controls="plans-list" aria-label="Expand all plans" title="Expand all plans" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    </button>
     <section id="plans-list" aria-label="Saved meal plans" hidden></section>
     <script type="module" src="{% static 'main_app/js/plans.js' %}?v=7"></script>
 {% endblock %}

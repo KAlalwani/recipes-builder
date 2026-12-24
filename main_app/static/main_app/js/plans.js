@@ -11,7 +11,11 @@ toggleEl.addEventListener("click", () => {
   plansExpanded = !plansExpanded;
   plansEl.classList.toggle("is-expanded", plansExpanded);
   toggleEl.setAttribute("aria-expanded", String(plansExpanded));
-  toggleEl.textContent = plansExpanded ? "Show plans as a belt" : "Expand all plans";
+  toggleEl.setAttribute("aria-label", plansExpanded ? "Show plans as a belt" : "Expand all plans");
+  toggleEl.title = plansExpanded ? "Show plans as a belt" : "Expand all plans";
+  toggleEl.innerHTML = plansExpanded
+    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'
+    : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 });
 
 function showStatus(message, isError = false) {
