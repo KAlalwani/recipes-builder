@@ -48,27 +48,34 @@
   transition: opacity 150ms ease, transform 180ms ease;
 }
 .meal-card__overlay .meta { color: rgb(255 255 255 / 82%); }
+.meal-card__price { display: grid; gap: 0.15rem; color: #fff; font-size: 1rem; }
+.meal-card__price strong { font-family: var(--font-display); font-weight: 400; }
+.meal-card__price-unit { color: rgb(255 255 255 / 82%); font-size: 0.82rem; }
 .meal-card__recipe:hover .meal-card__overlay,
 .meal-card__recipe:focus-visible .meal-card__overlay { opacity: 1; transform: translateX(0); }
 .meal-card__empty { color: #666; }
 .meal-card .swap { justify-self: start; margin: 0; }
 .plan-days .meta, .meta { color: #555; }
 button.swap { font-size: 0.8rem; }
-.note { background: #fff8e1; padding: 0.5rem 0.75rem; border-radius: 4px; }
+.note { background: rgb(58 101 39 / 9%); padding: 0.7rem 0.9rem; border-radius: 0.75rem; color: var(--ink); }
 .grocery table { width: 100%; border-collapse: separate; border-spacing: 0 0.65rem; margin: 0.5rem 0; }
 .grocery th, .grocery td { border: 0; padding: 0.65rem 0.75rem; text-align: left; vertical-align: middle; background: rgb(255 255 255 / 34%); }
 .grocery th:first-child, .grocery td:first-child { border-radius: 0.75rem 0 0 0.75rem; }
 .grocery th:last-child, .grocery td:last-child { border-radius: 0 0.75rem 0.75rem 0; }
-.grocery th { padding-top: 0.25rem; padding-bottom: 0.25rem; background: transparent; color: #555; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.grocery th { padding-top: 0.25rem; padding-bottom: 0.25rem; background: transparent; color: var(--secondary); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
 .grocery .grocery-ingredient { position: relative; display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); align-items: center; gap: 0.7rem; min-width: 12rem; min-height: 5.75rem; overflow: visible; }
 .grocery-ingredient__image { display: block; width: 5.25rem; height: 5.25rem; object-fit: contain; }
 .grocery-ingredient__info { display: block; min-width: 0; }
 .grocery-ingredient__name { position: static; max-width: 10rem; overflow-wrap: anywhere; }
-.grocery-ingredient__amount { position: static; display: block; margin-top: 0.35rem; font-size: 0.8rem; color: #555; }
+.grocery-ingredient__amount { position: static; display: block; margin-top: 0.35rem; font-size: 0.8rem; color: var(--muted); }
+.grocery-price { white-space: nowrap; }
+.grocery-price__total, .grocery-price__unit { display: block; }
+.grocery-price__total { color: var(--primary); font-family: var(--font-display); font-weight: 400; }
+.grocery-price__unit { margin-top: 0.2rem; color: var(--muted); font-size: 0.78rem; }
 .grocery tr.done td { text-decoration: line-through; color: #777; }
 .grocery tr.done td:first-child { text-decoration: none; }
 .grocery .total { font-weight: bold; }
-.similar { font-size: 0.85rem; color: #8a5a00; margin-top: 0.3rem; text-decoration: none; }
+.similar { font-size: 0.85rem; color: var(--primary); margin-top: 0.3rem; text-decoration: none; }
 .removed button { font-size: 0.8rem; }
 #recipe-sheets { display: none; }
 .sheet { margin-bottom: 2rem; }

@@ -6,7 +6,7 @@
     .profile-layout { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.8fr); gap: 0.75rem; align-items: start; }
     .profile-account, .profile-main { min-width: 0; }
     .profile-main { display: grid; gap: 1rem; }
-    section.card-section { border: 1px solid #ddd; border-radius: 8px; padding: 0.75rem 1rem; margin: 0; min-width: 0; }
+    section.card-section { border: 0; border-radius: 1rem; padding: 1.1rem 1.25rem; margin: 0; min-width: 0; background: var(--surface); box-shadow: 0 8px 24px rgb(66 45 28 / 7%); }
     form.profile-form { display: grid; gap: 0.75rem; }
     form.profile-form label { display: grid; gap: 0.25rem; }
     form.profile-form input:not([type="checkbox"]), form.profile-form select { box-sizing: border-box; min-width: 0; width: 100%; }
@@ -15,7 +15,7 @@
     .account-heading { display: flex; align-items: flex-start; gap: 0.8rem; }
     .account-heading-copy { flex: 1 1 auto; min-width: 0; }
     .account-heading-copy h2 { margin-top: 0; }
-    #account-profile-icon { width: 4.75rem; height: 4.75rem; flex: 0 0 4.75rem; object-fit: contain; padding: 0.35rem; box-sizing: border-box; border: 2px solid #2a6; border-radius: 50%; background: rgb(255 255 255 / 65%); }
+    #account-profile-icon { width: 4.75rem; height: 4.75rem; flex: 0 0 4.75rem; object-fit: contain; padding: 0.35rem; box-sizing: border-box; border: 2px solid var(--primary); border-radius: 50%; background: rgb(255 255 255 / 65%); }
     #account-profile-icon[hidden] { display: none; }
     #profile-icon-options .image-option { width: 4.75rem; height: 4.75rem; }
     #profile-icon-options .profile-icon-option--empty { color: #555; background: #eee; }
@@ -23,8 +23,8 @@
     #account-form { margin-top: 0.75rem; }
     #account-form[hidden] { display: none; }
     #prefs-form fieldset { min-width: 0; }
-    .error { color: #b00020; }
-    .chip { border: 1px solid #2a6; border-radius: 999px; padding: 0.2rem 0.7rem; background: #2a6; color: #fff; cursor: pointer; }
+    .error { color: var(--primary); }
+    .chip { border: 1px solid var(--secondary); border-radius: 999px; padding: 0.2rem 0.7rem; background: var(--secondary); color: #fff; cursor: pointer; }
     .chip.ingredient-chip { position: relative; width: 3.5rem; height: 3.5rem; padding: 0.2rem; border: 0; border-radius: 0.5rem; background: transparent; }
     #prefs-form #diet-options label, #prefs-form #tool-options label { display: inline-grid; }
     .review { border-top: 1px solid #eee; padding: 0.4rem 0; }

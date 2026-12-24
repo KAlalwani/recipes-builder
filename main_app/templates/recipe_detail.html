@@ -8,15 +8,15 @@
     #recipe .recipe-sidebar { display: grid; gap: 0.75rem; align-content: start; min-width: 0; }
     #recipe .recipe-content { min-width: 0; }
     #recipe img.photo { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; filter: drop-shadow(0 4px 12px #0003); }
-    #recipe .recipe-info-card { border: 1px solid #ddd; border-radius: 8px; padding: 0.75rem; }
-    #recipe .meta { color: #555; }
+    #recipe .recipe-info-card { border: 0; border-radius: 1rem; padding: 1rem; background: var(--surface); box-shadow: 0 8px 22px rgb(66 45 28 / 7%); }
+    #recipe .meta { color: var(--muted); }
     #recipe .recipe-info-card h2 { margin: 0 0 0.5rem; font-size: 1rem; }
     #recipe .nutrition-list { display: grid; grid-template-columns: 1fr auto; gap: 0.35rem 0.75rem; margin: 0; }
     #recipe .nutrition-list dt { font-weight: 600; }
     #recipe .nutrition-list dd { margin: 0; text-align: right; }
     #recipe .recipe-tag-list { display: flex; flex-wrap: wrap; gap: 1rem; padding: 0.25rem 0.15rem 0.6rem; }
     #recipe .recipe-tag { width: 2.75rem; height: 2.75rem; color: inherit; font-size: 0.9rem; }
-    #status.error { color: #b00020; }
+    #status.error { color: var(--primary); }
     #recipe .servings-control { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
     #servings-input { width: 4rem; }
     #recipe .ingredient-heading { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
@@ -30,9 +30,9 @@
     #recipe .ingredient-card .ingredient-amount { position: absolute; z-index: 1; right: 0.65rem; bottom: 0.55rem; padding: 0.2rem 0.4rem; color: #111; background: rgb(255 255 255 / 82%); border-radius: 0.35rem; text-align: right; white-space: nowrap; }
     #recipe .recipe-steps { display: grid; gap: 0.75rem; list-style: none; padding: 0; }
     #recipe .recipe-steps li { display: grid; grid-template-columns: 2.25rem minmax(0, 1fr); gap: 0.75rem; align-items: start; margin: 0; }
-    #recipe .recipe-step-number { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; color: #fff; background: #2a6; border-radius: 50%; font-weight: 700; }
+    #recipe .recipe-step-number { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; color: #fff; background: var(--secondary); border-radius: 50%; font-weight: 700; }
     #reviews { margin-top: 0; }
-    .review { border-top: 1px solid #ddd; padding: 0.5rem 0; }
+    .review { border-top: 1px solid rgb(58 101 39 / 18%); padding: 0.6rem 0; }
     #review-form { display: grid; gap: 0.5rem; max-width: 30rem; margin: 0.75rem 0; }
     #review-form .rating-input { display: flex; align-items: center; gap: 0.5rem; }
     #review-form textarea { min-height: 5rem; }

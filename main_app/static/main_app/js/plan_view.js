@@ -57,6 +57,18 @@ export function renderPlan(plan, container, options = {}) {
         if (meal.recipe.calories_per_serving) {
           overlay.append(el("span", `~${meal.recipe.calories_per_serving} kcal per serving`, { className: "meta" }));
         }
+        if (meal.recipe.estimated_total_cost_bd !== null
+            && meal.recipe.estimated_total_cost_bd !== undefined) {
+          const costs = el("span", undefined, { className: "meal-card__price" });
+          costs.append(el("strong", `~BD ${bd(meal.recipe.estimated_total_cost_bd)} total`));
+          if (meal.recipe.estimated_cost_per_serving_bd !== null
+              && meal.recipe.estimated_cost_per_serving_bd !== undefined) {
+            costs.append(el("span",
+              `BD ${bd(meal.recipe.estimated_cost_per_serving_bd)} per serving`,
+              { className: "meal-card__price-unit" }));
+          }
+          overlay.append(costs);
+        }
         recipeLink.append(overlay);
         item.append(recipeLink);
       } else {
@@ -154,12 +166,20 @@ export function renderPlan(plan, container, options = {}) {
       );
       ingredientCell.append(ingredientInfo);
 
+      const costPerItem = Number(line.cost_bd) / Math.max(1, Number(line.packs));
       row.append(
         boxCell,
         ingredientCell,
         productCell,
         el("td", line.packs === 0 ? "In stock" : String(line.packs)),
-        el("td", bd(line.cost_bd)),
+        el("td", undefined, { className: "grocery-price" }),
+      );
+      const priceCell = row.lastElementChild;
+      priceCell.append(
+        el("strong", `BD ${bd(line.cost_bd)}`, { className: "grocery-price__total" }),
+        line.packs > 0
+          ? el("span", `BD ${bd(costPerItem)} / pack`, { className: "grocery-price__unit" })
+          : el("span", "No purchase needed", { className: "grocery-price__unit" }),
       );
       table.append(row);
     }

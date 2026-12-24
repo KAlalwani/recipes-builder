@@ -72,7 +72,8 @@ def _weighted_order(candidates, ratings, rng):
 def load_prices(supermarket, estimate_missing=True):
     """ingredient_id -> list of (product, latest price BD, pack_size, pack_unit, estimated).
     The chosen store's own products win. An ingredient the store has no product for borrows other
-    stores' products (flagged estimated=True) when estimate_missing is on."""
+    stores' products (flagged estimated=True) when estimate_missing is on. The dedicated placeholder
+    catalog is always retained as a final fallback."""
     own, other = defaultdict(list), defaultdict(list)
     products = (
         StoreProduct.objects.filter(ingredient__isnull=False)
@@ -85,7 +86,7 @@ def load_prices(supermarket, estimate_missing=True):
             continue
         if p.supermarket_id == supermarket.id:
             own[p.ingredient_id].append((p, history[0].prices_bd, p.pack_size, p.pack_unit, False))
-        elif estimate_missing:
+        elif estimate_missing or p.supermarket.name == "Estimated (placeholder)":
             other[p.ingredient_id].append((p, history[0].prices_bd, p.pack_size, p.pack_unit, True))
     prices = dict(other)
     prices.update(own)
@@ -200,7 +201,34 @@ def annotate_similar(lines, stock):
 
 
 # ---------- planning ----------
-def _recipe_summary(recipe):
+def estimate_recipe_costs(recipe, prices, servings=None):
+    """Estimate total and per-serving ingredient cost from the cheapest usable products."""
+    requested_servings = Decimal(servings or recipe.servings or 1)
+    recipe_servings = Decimal(recipe.servings or 1)
+    total = Decimal("0")
+    for recipe_ingredient in recipe.recipe_ingredients.all():
+        usable_costs = []
+        for _, price, pack_size, pack_unit, _ in prices.get(recipe_ingredient.ingredient_id, []):
+            converted = convert(recipe_ingredient.quantity, recipe_ingredient.unit, pack_unit)
+            if converted is not None and pack_size > 0:
+                usable_costs.append(converted * price / pack_size)
+        if not usable_costs:
+            return None, None
+        total += min(usable_costs)
+    per_serving = total / recipe_servings
+    prepared_total = per_serving * requested_servings
+    return (
+        prepared_total.quantize(Decimal("0.001")),
+        per_serving.quantize(Decimal("0.001")),
+    )
+
+
+def _recipe_summary(recipe, prices=None, servings=None):
+    estimated_total, estimated_per_serving = (
+        estimate_recipe_costs(recipe, prices, servings)
+        if prices is not None
+        else (None, None)
+    )
     return {
         "id": recipe.id,
         "title": recipe.title,
@@ -208,6 +236,8 @@ def _recipe_summary(recipe):
         "image_url": _image_url(recipe.image_url),
         "calories_per_serving": recipe.calories_per_serving,
         "recipe_servings": recipe.servings,
+        "estimated_total_cost_bd": estimated_total,
+        "estimated_cost_per_serving_bd": estimated_per_serving,
     }
 
 
@@ -307,7 +337,10 @@ def generate_plan(*, supermarket, servings=1, days=1, meal_types=None, budget_bd
                     today_calories += picked.calories_per_serving
             else:
                 missing[slot] += 1
-            meals.append({"slot": slot, "recipe": _recipe_summary(picked) if picked else None})
+            meals.append({
+                "slot": slot,
+                "recipe": _recipe_summary(picked, prices, servings) if picked else None,
+            })
 
         schedule.append({"day": day_number, "calories_per_serving": _day_calories(meals), "meals": meals})
 
@@ -380,7 +413,7 @@ def swap_recipe(*, plan, day, slot, supermarket, servings=1, budget_bd=None, die
         if budget_bd is not None and total > budget_bd:
             continue
         annotate_similar(lines, stock)
-        target["recipe"] = _recipe_summary(recipe)
+        target["recipe"] = _recipe_summary(recipe, prices, servings)
         target_day["calories_per_serving"] = _day_calories(target_day["meals"])
         missing = Counter(m["slot"] for d in plan["days"] for m in d["meals"] if m["recipe"] is None)
         plan.update({

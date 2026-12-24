@@ -4,14 +4,15 @@
 {% block head %}
 <link rel="stylesheet" href="{% static 'css/plan.css' %}">
 <style>
-    #plan-form { display: grid; gap: 0.75rem; max-width: 34rem; }
+    #plan-form { display: grid; gap: 1rem; max-width: 42rem; margin: 0 auto; padding: clamp(1rem, 3vw, 2rem); border-radius: 1.25rem; background: var(--surface); box-shadow: var(--shadow); }
     #plan-form label { display: grid; gap: 0.25rem; }
     #plan-form .supermarket-select-row select { width: 0; }
     #plan-form .inline label,     #diet-options label, #tool-options label { align-items: center; margin-right: 0; }
     #plan-form .servings-field__label { display: flex; align-items: center; gap: 0.5rem; }
     #plan-form .servings-icon { width: 2rem; height: 2rem; object-fit: contain; }
-    #status.error { color: #b00020; }
-    .chip { border: 1px solid #2a6; border-radius: 999px; padding: 0.2rem 0.7rem; background: #2a6; color: #fff; cursor: pointer; }
+    #status.error { color: var(--primary); }
+    #status { margin-top: 1rem; text-align: center; }
+    .chip { border: 1px solid var(--secondary); border-radius: 999px; padding: 0.2rem 0.7rem; background: var(--secondary); color: #fff; cursor: pointer; }
     .chip.ingredient-chip { position: relative; width: 3.5rem; height: 3.5rem; padding: 0.2rem; border: 0; border-radius: 0.5rem; background: transparent; }
     #diet-options label, #tool-options label { display: inline-grid; }
 </style>

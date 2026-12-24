@@ -285,6 +285,27 @@ class SavedPlanSerializer(SavedPlanListSerializer):
                 path = image_paths.get(recipe.get("id"))
                 if path:
                     recipe["image_url"] = image_field.to_representation(path)
+        missing_cost_ids = {
+            recipe.get("id")
+            for recipe in recipes
+            if recipe.get("id") is not None
+            and recipe.get("estimated_cost_per_serving_bd") is None
+        }
+        if missing_cost_ids and instance.supermarket_id:
+            from .services import estimate_recipe_costs, load_prices
+
+            prices = load_prices(instance.supermarket)
+            priced_recipes = Recipe.objects.filter(id__in=missing_cost_ids).prefetch_related(
+                "recipe_ingredients__ingredient"
+            )
+            recipe_costs = {
+                recipe.id: estimate_recipe_costs(recipe, prices, instance.servings)
+                for recipe in priced_recipes
+            }
+            for recipe in recipes:
+                total, per_serving = recipe_costs.get(recipe.get("id"), (None, None))
+                recipe["estimated_total_cost_bd"] = total
+                recipe["estimated_cost_per_serving_bd"] = per_serving
         grocery = plan.get("grocery_list", [])
         missing_ingredient_ids = {
             line.get("ingredient_id")
@@ -301,6 +322,28 @@ class SavedPlanSerializer(SavedPlanListSerializer):
                 path = ingredient_images.get(line.get("ingredient_id"))
                 if path:
                     line["ingredient_image_url"] = image_field.to_representation(path)
+        if instance.supermarket_id and plan.get("unpriced"):
+            from .services import build_grocery_list, load_prices, user_stock
+
+            recipe_ids = [
+                meal["recipe"]["id"]
+                for day in plan.get("days", [])
+                for meal in day.get("meals", [])
+                if meal.get("recipe")
+            ]
+            current_recipes = list(
+                Recipe.objects.filter(id__in=recipe_ids).prefetch_related("recipe_ingredients__ingredient")
+            )
+            if current_recipes:
+                refreshed_lines, refreshed_unpriced, refreshed_total = build_grocery_list(
+                    current_recipes,
+                    instance.servings,
+                    load_prices(instance.supermarket),
+                    user_stock(instance.user),
+                )
+                plan["grocery_list"] = refreshed_lines
+                plan["unpriced"] = refreshed_unpriced
+                plan["total_cost_bd"] = refreshed_total
         data["plan"] = plan
         return data
 

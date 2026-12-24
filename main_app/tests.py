@@ -40,7 +40,7 @@ from .serializers import (
     ToolSerializer,
     UserPreferenceSerializer,
 )
-from .services import build_grocery_list, candidate_recipes, generate_plan, swap_recipe
+from .services import build_grocery_list, candidate_recipes, generate_plan, load_prices, swap_recipe
 
 
 class GeneratedPlanPageTests(TestCase):
@@ -238,6 +238,43 @@ class DailyCaloriesPlanTests(TestCase):
         self.assertEqual(meals["lunch"]["id"], lunch.id)
         self.assertNotEqual(meals["breakfast"]["id"], expensive_breakfast.id)
 
+    def test_plan_meal_includes_estimated_cost_per_serving(self):
+        ingredient = Ingredient.objects.create(name="Costed ingredient")
+        recipe = self.create_recipe("Costed breakfast", "breakfast", 300)
+        recipe.servings = 2
+        recipe.save(update_fields=["servings"])
+        RecipeIngredient.objects.create(
+            recipe=recipe,
+            ingredient=ingredient,
+            quantity="500",
+            unit="g",
+        )
+        product = StoreProduct.objects.create(
+            supermarket=self.supermarket,
+            ingredient=ingredient,
+            product_name="500g ingredient pack",
+            pack_size="1000",
+            pack_unit="g",
+        )
+        Price.objects.create(store_product=product, prices_bd=Decimal("4.000"))
+
+        plan = generate_plan(
+            supermarket=self.supermarket,
+            servings=2,
+            meal_types=["breakfast"],
+            allow_unpriced=False,
+            seed=1,
+        )
+
+        self.assertEqual(
+            Decimal(plan["days"][0]["meals"][0]["recipe"]["estimated_cost_per_serving_bd"]),
+            Decimal("1.000"),
+        )
+        self.assertEqual(
+            Decimal(plan["days"][0]["meals"][0]["recipe"]["estimated_total_cost_bd"]),
+            Decimal("2.000"),
+        )
+
     def test_swap_respects_remaining_daily_calories(self):
         current = self.create_recipe("Current breakfast", "breakfast", 200)
         lunch = self.create_recipe("Lunch", "lunch", 250)
@@ -294,6 +331,24 @@ class RecipeIngredientFilterTests(TestCase):
 
 
 class StockAmountComparisonTests(TestCase):
+    def test_placeholder_prices_remain_available_when_cross_store_estimates_are_disabled(self):
+        supermarket = SuperMarket.objects.create(name="Own prices only")
+        placeholder = SuperMarket.objects.create(name="Estimated (placeholder)")
+        ingredient = Ingredient.objects.create(name="Fallback-priced ingredient")
+        product = StoreProduct.objects.create(
+            supermarket=placeholder,
+            ingredient=ingredient,
+            product_name="Estimated pack",
+            pack_size="500",
+            pack_unit="g",
+        )
+        Price.objects.create(store_product=product, prices_bd=Decimal("0.500"))
+
+        prices = load_prices(supermarket, estimate_missing=False)
+
+        self.assertIn(ingredient.id, prices)
+        self.assertTrue(prices[ingredient.id][0][4])
+
     def test_remaining_stock_amount_is_subtracted_from_grocery_need(self):
         supermarket = SuperMarket.objects.create(
             name="Stock test market",
@@ -826,6 +881,47 @@ class SavedPlanImageTests(TestCase):
         data = SavedPlanListSerializer(saved_plan).data
 
         self.assertEqual(data["preview_image_url"], static(recipe.image_url))
+
+    def test_legacy_saved_plan_refreshes_unpriced_items_from_current_catalog(self):
+        user = get_user_model().objects.create_user(username="saved-plan-price-refresh-user")
+        supermarket = SuperMarket.objects.create(name="Refresh price store")
+        ingredient = Ingredient.objects.create(name="Newly priced ingredient")
+        recipe = Recipe.objects.create(
+            title="Newly priced plan recipe",
+            servings=1,
+            image_url="images/plates/snack_plates/acai.png",
+        )
+        RecipeIngredient.objects.create(
+            recipe=recipe,
+            ingredient=ingredient,
+            quantity="1",
+            unit="pc",
+        )
+        product = StoreProduct.objects.create(
+            supermarket=supermarket,
+            ingredient=ingredient,
+            product_name="Newly priced pack",
+            pack_size="1",
+            pack_unit="pc",
+        )
+        Price.objects.create(store_product=product, prices_bd=Decimal("0.500"))
+        saved_plan = SavedPlan.objects.create(
+            user=user,
+            supermarket=supermarket,
+            servings=1,
+            plan={
+                "days": [
+                    {"day": 1, "meals": [{"slot": "snack", "recipe": {"id": recipe.id}}]},
+                ],
+                "grocery_list": [],
+                "unpriced": [ingredient.name],
+            },
+        )
+
+        data = SavedPlanSerializer(saved_plan).data
+
+        self.assertEqual(data["plan"]["unpriced"], [])
+        self.assertEqual(data["plan"]["grocery_list"][0]["ingredient"], ingredient.name)
 
 
 class ProfileIconTests(TestCase):
