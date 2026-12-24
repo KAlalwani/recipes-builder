@@ -51,6 +51,7 @@ const detailPackSizeInput = document.getElementById("stock-detail-pack-size");
 const detailPackUnitInput = document.getElementById("stock-detail-pack-unit");
 const closeDetailsButton = document.getElementById("close-stock-details");
 const deleteDetailsButton = document.getElementById("delete-stock-details");
+const genericIngredientImage = document.getElementById("stock-detail-image").dataset.fallbackSrc;
 
 let ingredients = [];
 let byId = new Map();
@@ -121,9 +122,7 @@ function openStockDetails(item, trigger) {
     detailImage.removeAttribute("src");
     detailImage.hidden = true;
   }
-  detailCategory.textContent = ingredient && LABELS[ingredient.category]
-    ? LABELS[ingredient.category]
-    : "";
+  detailCategory.textContent = "";
   detailPacksInput.value = fmt(item.packs);
   detailPackSizeInput.value = fmt(item.pack_size);
   detailPackUnitInput.value = item.pack_unit;
@@ -214,6 +213,13 @@ function buildBrowser() {
           className: "stock-chip__image",
           loading: "lazy",
         }));
+      } else {
+        chip.append(el("img", undefined, {
+          src: genericIngredientImage,
+          alt: "",
+          className: "stock-chip__image stock-chip__image--fallback",
+          loading: "lazy",
+        }));
       }
       chip.append(el("span", ingredient.name, { className: "stock-chip__name image-only-chip__label" }));
       chip.title = ingredient.name;
@@ -284,9 +290,6 @@ function renderCards(items) {
       })
       : el("span", undefined, { className: "stock-card__image-placeholder", ariaHidden: "true" }));
     card.append(el("span", item.ingredient_name, { className: "stock-card__name" }));
-    if (ingredient && LABELS[ingredient.category]) {
-      card.append(el("span", LABELS[ingredient.category], { className: "stock-card__category" }));
-    }
     card.append(el("span", `${fmt(amountLeft)} ${unitLabel(item.pack_unit)} left`, { className: "stock-card__amount" }));
     card.append(stockStatus);
     cardsEl.append(card);
