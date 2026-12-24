@@ -49,6 +49,12 @@
     .account-ratings h3 { margin: 0 0 0.4rem; color: var(--secondary); font-size: 0.95rem; text-align: left; }
     .review-delete { display: inline-grid; place-items: center; width: 1.8rem; height: 1.8rem; min-height: 0; margin-left: 0.35rem; padding: 0; border: 0; border-radius: 50%; color: var(--primary); background: transparent; box-shadow: none; font-family: var(--font-display); font-size: 1.1rem; }
     .review-delete svg { width: 1rem; height: 1rem; }
+    #profile-serving-people { display: flex; justify-content: center; align-items: center; gap: 0.25rem; }
+    #profile-serving-people button, #profile-serving-people span { width: 2.5rem; height: 2.5rem; min-height: 0; padding: 0.15rem; border: 0; background: transparent; box-shadow: none; }
+    #profile-serving-people button:hover, #profile-serving-people button:focus-visible { color: inherit; background: transparent; box-shadow: none; outline: 0; transform: none; }
+    #profile-serving-people img { width: 100%; height: 100%; object-fit: contain; filter: grayscale(1); opacity: 0.35; }
+    #profile-serving-people .is-filled img { filter: none; opacity: 1; }
+    #profile-serving-people .profile-serving-more { display: grid; place-items: center; color: var(--secondary); font-family: var(--font-display); font-size: 1.1rem; }
     #edit-account { display: flex; width: fit-content; margin: 0.75rem auto; color: var(--primary); background: transparent; border-color: var(--primary); box-shadow: none; }
     #edit-account:hover { color: #fff; background: var(--primary); }
     #edit-account[hidden] { display: none; }
@@ -127,7 +133,10 @@
                             <div id="supermarket-options" class="supermarket-options" role="radiogroup" aria-label="Supermarket"></div>
                         </div>
                     </label>
-                    <label class="profile-value-label">Servings per meal <input type="number" name="servings" min="1" value="1"></label>
+                    <label class="profile-value-label">Servings per meal
+                        <span id="profile-serving-people" data-image-url="{% static 'images/assets/person_eating.png' %}" aria-hidden="true"></span>
+                        <input type="number" name="servings" min="1" value="1">
+                    </label>
                     <label class="profile-value-label">Budget per plan in BD (optional) <input type="number" name="budget" min="0" step="0.001"></label>
                     <fieldset><legend>Dietary restrictions</legend><div id="diet-options"></div></fieldset>
                     <fieldset><legend>Kitchen tools I have</legend><div id="tool-options"></div></fieldset>

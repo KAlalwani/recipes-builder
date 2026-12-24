@@ -33,6 +33,8 @@ const profileAvatar = document.querySelector(".profile-avatar");
 const accountProfileIcon = document.getElementById("account-profile-icon");
 const editAccountButton = document.getElementById("edit-account");
 const cancelAccountButton = document.getElementById("cancel-account-edit");
+const servingsInput = prefsForm.elements.servings;
+const servingPeople = document.getElementById("profile-serving-people");
 
 let ingredients = [];
 let excluded = []; // ingredient ids the user never wants in a plan
@@ -101,6 +103,27 @@ function setAccountEditing(editing) {
   editAccountButton.hidden = editing;
   editAccountButton.setAttribute("aria-expanded", String(editing));
   if (editing) accountForm.querySelector('input[name="first_name"]').focus();
+}
+
+function renderServingPeople() {
+  const count = Math.max(1, Number(servingsInput.value) || 1);
+  servingPeople.replaceChildren();
+  for (let index = 1; index <= 8; index++) {
+    const button = el("button", undefined, {
+      type: "button",
+      className: `profile-serving-person${index <= count ? " is-filled" : ""}`,
+      tabIndex: -1,
+    });
+    button.append(el("img", undefined, { src: servingPeople.dataset.imageUrl, alt: "" }));
+    button.addEventListener("click", () => {
+      servingsInput.value = String(index);
+      renderServingPeople();
+    });
+    servingPeople.append(button);
+  }
+  if (count > 8) {
+    servingPeople.append(el("span", `+${count - 8}`, { className: "profile-serving-more" }));
+  }
 }
 
 const checkedIds = (name) =>
@@ -200,6 +223,7 @@ async function init() {
     );
     updateAccountProfileIcon(prefs.profile_icon ?? "");
     prefsForm.elements.servings.value = prefs.servings;
+    renderServingPeople();
     prefsForm.elements.budget.value = prefs.budget_bd ?? "";
     fillCheckboxes(document.getElementById("diet-options"), "diet", diets, prefs.dietary_restrictions);
     fillCheckboxes(document.getElementById("tool-options"), "tool", tools, prefs.avalibale_tools);
@@ -267,5 +291,7 @@ prefsForm.addEventListener("submit", async (event) => {
 
 editAccountButton.addEventListener("click", () => setAccountEditing(true));
 cancelAccountButton.addEventListener("click", () => setAccountEditing(false));
+servingsInput.addEventListener("input", renderServingPeople);
 
+renderServingPeople();
 init();
