@@ -14,6 +14,7 @@ let supermarkets = [];
 const servingsInput = form.elements.servings;
 const servingPeople = document.getElementById("serving-people");
 const MAX_VISIBLE_SERVINGS = 8;
+const loader = document.getElementById("plan-loader");
 
 function showStatus(message, isError = false) {
   statusEl.textContent = message;
@@ -161,9 +162,16 @@ form.addEventListener("submit", async (event) => {
   }
   const button = document.getElementById("plan-button");
   button.disabled = true;
-  showStatus("Planning...");
+  showStatus("");
+  loader.dataset.scene = Math.random() < 0.5 ? "stir" : "fall";
+  loader.hidden = false;
   try {
-    const plan = await generatePlan(request);
+    const [planResult] = await Promise.allSettled([
+      generatePlan(request),
+      new Promise((resolve) => setTimeout(resolve, 6000)),
+    ]);
+    if (planResult.status === "rejected") throw planResult.reason;
+    const plan = planResult.value;
     const supermarket = supermarkets.find((item) => String(item.id) === String(request.supermarket)) ?? null;
     sessionStorage.setItem("generatedPlan", JSON.stringify({ plan, request, supermarket }));
     window.location.assign("/plan-generated/");
@@ -171,6 +179,7 @@ form.addEventListener("submit", async (event) => {
     showStatus(error.message, true);
   } finally {
     button.disabled = false;
+    loader.hidden = true;
   }
 });
 

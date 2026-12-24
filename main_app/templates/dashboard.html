@@ -38,6 +38,21 @@
     #diet-options .image-option img, #tool-options .image-option img { max-width: 3.45rem; max-height: 3.45rem; }
     #diet-options .option-label, #tool-options .option-label { max-width: 5.25rem; }
     #plan-form .form-actions { display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.5rem; }
+    #plan-loader { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; background: var(--background); }
+    #plan-loader[hidden] { display: none; }
+    .plan-loader__content { display: grid; justify-items: center; gap: 1.25rem; }
+    .plan-loader__scene { position: relative; width: 13rem; height: 13rem; }
+    .plan-loader__pot { position: absolute; right: 1.5rem; bottom: 0.5rem; left: 1.5rem; width: 10rem; height: 8rem; object-fit: contain; }
+    .plan-loader__spoon { position: absolute; z-index: 2; top: 0; left: 6rem; width: 6rem; height: 8rem; object-fit: contain; transform-origin: 45% 90%; animation: stir-spoon 0.85s ease-in-out infinite alternate; }
+    .plan-loader__food { position: absolute; z-index: 3; top: -2rem; width: 2.5rem; height: 2.5rem; object-fit: contain; animation: fall-food 1.35s ease-in infinite; }
+    .plan-loader__food--one { left: 3rem; animation-delay: 0s; }
+    .plan-loader__food--two { left: 7rem; animation-delay: 0.35s; }
+    .plan-loader__food--three { right: 2rem; animation-delay: 0.7s; }
+    #plan-loader[data-scene="stir"] .plan-loader__food { display: none; }
+    #plan-loader[data-scene="fall"] .plan-loader__spoon { display: none; }
+    .plan-loader__content p { margin: 0; color: var(--secondary); font-family: var(--font-display); font-size: clamp(1.5rem, 4vw, 2.5rem); }
+    @keyframes stir-spoon { from { transform: rotate(-14deg); } to { transform: rotate(18deg); } }
+    @keyframes fall-food { 0% { transform: translateY(-1rem) rotate(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(7.5rem) rotate(220deg); opacity: 0; } }
     @media (max-width: 34rem) {
         #plan-form .inline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         #diet-options, #tool-options { grid-template-columns: repeat(3, minmax(5rem, 1fr)); }
@@ -47,6 +62,18 @@
 
 {% block content %}
     <section>
+        <div id="plan-loader" data-scene="fall" role="status" aria-live="polite" hidden>
+            <div class="plan-loader__content">
+                <div class="plan-loader__scene">
+                    <img class="plan-loader__pot" src="{% static 'images/assets/pot.png' %}" alt="">
+                    <img class="plan-loader__spoon" src="{% static 'images/assets/spoon.png' %}" alt="">
+                    <img class="plan-loader__food plan-loader__food--one" src="{% static 'images/ingredients/egg.png' %}" alt="">
+                    <img class="plan-loader__food plan-loader__food--two" src="{% static 'images/ingredients/carrot.png' %}" alt="">
+                    <img class="plan-loader__food plan-loader__food--three" src="{% static 'images/ingredients/basil.png' %}" alt="">
+                </div>
+                <p>cooking a plan ...</p>
+            </div>
+        </div>
         <h2>Plan my meals</h2>
         <form id="plan-form">
             <label>Supermarket
