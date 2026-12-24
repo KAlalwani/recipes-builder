@@ -1,6 +1,7 @@
 nav{
     display: flex;
-    gap:20px
+    gap:20px;
+    align-items:center;
 }
 
 .star-rating {
@@ -25,3 +26,5 @@ nav{
 .supermarket-logo { width: 2.5rem; height: 2.5rem; flex: 0 0 auto; object-fit: contain; }
 .saved-plan-store, .plan-store, .store-source { display: inline-flex; align-items: center; gap: 0.35rem; }
 .saved-plan-store .supermarket-logo, .store-source .supermarket-logo { width: 1.75rem; height: 1.75rem; }
+nav .profile-link { display: inline-flex; align-items: center; gap: 0.4rem; }
+.profile-avatar { width: 2rem; height: 2rem; object-fit: contain; border: 1px solid #ddd; border-radius: 50%; background: #fff; padding: 0.15rem; }

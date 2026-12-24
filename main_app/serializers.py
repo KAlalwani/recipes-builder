@@ -155,7 +155,7 @@ class UserPreferenceSerializer(serializers.ModelSerializer):
     class Meta:
         model = UserPreference
         fields = [
-            "id", "preferred_supermarket", "budget_bd", "servings",
+            "id", "profile_icon", "preferred_supermarket", "budget_bd", "servings",
             "avalibale_tools", "dietary_restrictions", "excluded_ingredients",
         ]
 

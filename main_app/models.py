@@ -157,8 +157,25 @@ class Price(models.Model):
         return f'{self.store_product}: {self.prices_bd} BD'
 
 # ----------- Users -----------
+PROFILE_ICON_CHOICES = (
+    ("apple", "Apple"),
+    ("coconut", "Coconut"),
+    ("dragon_fruit", "Dragon fruit"),
+    ("kiwi", "Kiwi"),
+    ("lemon", "Lemon"),
+    ("lime", "Lime"),
+    ("onion", "Onion"),
+    ("papay", "Papaya"),
+    ("pineapple", "Pineapple"),
+    ("strawberry", "Strawberry"),
+    ("tomato", "Tomato"),
+    ("watermelon", "Watermelon"),
+)
+
+
 class UserPreference(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='prefrence')
+    profile_icon = models.CharField(max_length=20, choices=PROFILE_ICON_CHOICES, blank=True, default="")
     preferred_supermarket = models.ForeignKey('SuperMarket', on_delete=models.SET_NULL, null=True, blank=True)
     budget_bd = models.DecimalField(max_digits=8, decimal_places=3, null=True, blank=True)
     servings = models.PositiveSmallIntegerField(default=1)

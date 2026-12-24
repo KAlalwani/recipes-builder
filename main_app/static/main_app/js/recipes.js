@@ -68,7 +68,7 @@ function card(recipe) {
     ));
     if (recipe.review_count > 0) {
         const rating = el("p", undefined, { className: "rating" });
-        rating.append(starIcon("star-icon--single"), ` ${recipe.avg_rating} (${recipe.review_count})`);
+        rating.append(starIcon("star-icon--single"), `${recipe.avg_rating} (${recipe.review_count})`);
         content.append(rating);
     }
     if (recipe.diet_tags.length > 0) {

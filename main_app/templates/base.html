@@ -6,7 +6,7 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <meta name="star-image" content="{% static 'images/assets/star.png' %}">
         <title>Document</title>
-        <link rel="stylesheet" href="{% static 'css/global.css' %}?v=2">
+        <link rel="stylesheet" href="{% static 'css/global.css' %}?v=4">
 
         
 
@@ -21,7 +21,13 @@
                 <a href="/dashboard">Dashboard</a>
                 <a href="/stock">Stock</a>
                 <a href="/plans/">My plans</a>
-                <a href="/profile/">Profile</a>
+                    {% with profile_icon=user.prefrence.profile_icon %}
+                        <a href="/profile/" class="profile-link">
+                            <img class="profile-avatar" data-icon-base="{% static 'images/profile_icons/' %}" alt=""
+                                {% if profile_icon %}src="{% static 'images/profile_icons/' %}{{ profile_icon }}.png"{% else %}hidden{% endif %}>
+                            <span>Profile</span>
+                        </a>
+                    {% endwith %}
                 <form action="/auth/logout/" method="post">
                     {% csrf_token %}
                     <button>Logout</button>

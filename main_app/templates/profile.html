@@ -16,6 +16,10 @@
     #diet-options .option-image, #tool-options .option-image { width: 2rem; height: 2rem; flex: 0 0 auto; object-fit: contain; }
     #diet-options label span, #tool-options label span { min-width: 0; overflow-wrap: anywhere; }
     #prefs-form .supermarket-select-row select { width: 0; }
+    #profile-icon-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 0.5rem; }
+    #profile-icon-options .profile-icon-option { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; min-width: 0; padding: 0.5rem; border: 1px solid #ddd; border-radius: 6px; cursor: pointer; }
+    #profile-icon-options input[type="radio"] { width: auto; min-width: 0; margin: 0; }
+    #profile-icon-options img { width: 3.5rem; height: 3.5rem; object-fit: contain; }
     #prefs-form fieldset { min-width: 0; }
     .error { color: #b00020; }
     .chip { border: 1px solid #2a6; border-radius: 999px; padding: 0.2rem 0.7rem; background: #2a6; color: #fff; cursor: pointer; }
@@ -64,6 +68,10 @@
                     </label>
                     <label>Servings per meal <input type="number" name="servings" min="1" value="1"></label>
                     <label>Budget per plan in BD (optional) <input type="number" name="budget" min="0" step="0.001"></label>
+                    <fieldset>
+                        <legend>Profile icon</legend>
+                        <div id="profile-icon-options" data-image-base="{% static 'images/profile_icons/' %}"></div>
+                    </fieldset>
                     <fieldset><legend>Dietary restrictions</legend><div id="diet-options"></div></fieldset>
                     <fieldset><legend>Kitchen tools I have</legend><div id="tool-options"></div></fieldset>
                     <fieldset>
@@ -85,5 +93,5 @@
         </div>
     </div>
 
-    <script type="module" src="{% static 'main_app/js/profile.js' %}?v=4"></script>
+    <script type="module" src="{% static 'main_app/js/profile.js' %}?v=5"></script>
 {% endblock %}

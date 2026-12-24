@@ -31,6 +31,7 @@ from .serializers import (
     SavedPlanListSerializer,
     SuperMarketSerializer,
     ToolSerializer,
+    UserPreferenceSerializer,
 )
 from .services import build_grocery_list, generate_plan, swap_recipe
 
@@ -421,12 +422,32 @@ class RecipeImageTests(TestCase):
         )
         custom_recipe = Recipe.objects.create(title="Avocado Toast")
         machboos = Recipe.objects.create(title="Chicken Machboos")
+        pancakes = Recipe.objects.create(
+            title="Pancakes",
+            source=Recipe.Source.SPOONACULAR,
+            external_id="654495",
+        )
+        added_spoonacular_recipes = {
+            external_id: Recipe.objects.create(
+                title=title,
+                source=Recipe.Source.SPOONACULAR,
+                external_id=external_id,
+            )
+            for external_id, title in (
+                ("639950", "Colorful Red Quinoa Not So Tabbouleh Salad"),
+                ("642121", "Easy Tabouleh"),
+                ("649405", "Lebanese Lentil Soup"),
+                ("665378", "Winter Fattoush Salad"),
+            )
+        }
+        smash_burger = Recipe.objects.create(title="Smash Burger")
 
         call_command("assign_recipe_images", stdout=StringIO())
 
         spoonacular_recipe.refresh_from_db()
         custom_recipe.refresh_from_db()
         machboos.refresh_from_db()
+        pancakes.refresh_from_db()
         self.assertEqual(
             spoonacular_recipe.image_url,
             SPOONACULAR_RECIPE_IMAGE_PATHS["654271"],
@@ -443,6 +464,15 @@ class RecipeImageTests(TestCase):
             machboos.image_url,
             CUSTOM_RECIPE_IMAGE_PATHS["Chicken Machboos"],
         )
+        self.assertEqual(pancakes.image_url, SPOONACULAR_RECIPE_IMAGE_PATHS["654495"])
+        smash_burger.refresh_from_db()
+        self.assertEqual(smash_burger.image_url, CUSTOM_RECIPE_IMAGE_PATHS["Smash Burger"])
+        for external_id, recipe in added_spoonacular_recipes.items():
+            with self.subTest(recipe=recipe.title):
+                recipe.refresh_from_db()
+                expected_image = SPOONACULAR_RECIPE_IMAGE_PATHS[external_id]
+                self.assertEqual(recipe.image_url, expected_image)
+                self.assertIsNotNone(find(expected_image))
 
 
 class RecipeIngredientImageTests(TestCase):
@@ -543,3 +573,33 @@ class EntityImageFieldTests(TestCase):
             SuperMarket.objects.get(name="Talabat Mart").image_url,
             "images/supermarkets/talabat_mart.png",
         )
+
+
+class ProfileIconTests(TestCase):
+    def test_profile_icon_preference_is_saved_and_shown_in_navigation(self):
+        user = get_user_model().objects.create_user(username="profile-icon-user")
+        preference = UserPreference.objects.create(user=user)
+        serializer = UserPreferenceSerializer(
+            preference,
+            data={"profile_icon": "dragon_fruit"},
+            partial=True,
+        )
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        preference = serializer.save()
+        self.assertEqual(preference.profile_icon, "dragon_fruit")
+
+        self.client.force_login(user)
+        response = self.client.get("/recipes/")
+        self.assertContains(response, f'src="{static("images/profile_icons/dragon_fruit.png")}"')
+
+    def test_profile_icon_can_be_unset(self):
+        user = get_user_model().objects.create_user(username="profile-icon-empty-user")
+        preference = UserPreference.objects.create(user=user, profile_icon="apple")
+        serializer = UserPreferenceSerializer(
+            preference,
+            data={"profile_icon": ""},
+            partial=True,
+        )
+
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        self.assertEqual(serializer.save().profile_icon, "")
