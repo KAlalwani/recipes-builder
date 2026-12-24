@@ -29,7 +29,10 @@ class ImageUrlField(serializers.CharField):
             return ""
         if value.startswith(("/", "//")) or "://" in value:
             return value
-        return static(value)
+        url = static(value)
+        if value == "images/diet_tags/vegetarian_tag.png":
+            return f"{url}?v=2"
+        return url
 
 
 class IngredientSerializer(serializers.ModelSerializer):
@@ -222,14 +225,31 @@ class SwapRequestSerializer(PlanRequestSerializer):
 class SavedPlanListSerializer(serializers.ModelSerializer):
     supermarket_name = serializers.CharField(source="supermarket.name", read_only=True, default=None)
     supermarket_image_url = ImageUrlField(source="supermarket.image_url", read_only=True, default="")
+    preview_image_url = serializers.SerializerMethodField()
 
     class Meta:
         model = SavedPlan
         fields = [
             "id", "name", "supermarket", "supermarket_name", "supermarket_image_url", "servings", "days",
-            "meal_types", "total_cost_bd", "created_at",
+            "meal_types", "total_cost_bd", "preview_image_url", "created_at",
         ]
         read_only_fields = ["total_cost_bd", "created_at"]
+
+    def get_preview_image_url(self, obj):
+        for day in (obj.plan or {}).get("days", []):
+            for meal in day.get("meals", []):
+                recipe = meal.get("recipe") if isinstance(meal, dict) else None
+                if not isinstance(recipe, dict):
+                    continue
+                image_url = recipe.get("image_url")
+                if image_url:
+                    return image_url
+                recipe_id = recipe.get("id")
+                if recipe_id:
+                    path = Recipe.objects.filter(id=recipe_id).values_list("image_url", flat=True).first()
+                    if path:
+                        return ImageUrlField().to_representation(path)
+        return ""
 
 
 class SavedPlanSerializer(SavedPlanListSerializer):

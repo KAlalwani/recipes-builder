@@ -807,6 +807,26 @@ class SavedPlanImageTests(TestCase):
         )
         self.assertNotIn("ingredient_image_url", saved_plan.plan["grocery_list"][0])
 
+    def test_saved_plan_list_includes_first_available_meal_preview(self):
+        user = get_user_model().objects.create_user(username="saved-plan-preview-user")
+        recipe = Recipe.objects.create(
+            title="Plan preview recipe",
+            image_url="images/plates/lunch_plates/preview.png",
+        )
+        saved_plan = SavedPlan.objects.create(
+            user=user,
+            plan={
+                "days": [
+                    {"day": 1, "meals": [{"slot": "lunch", "recipe": {"id": recipe.id}}]},
+                ],
+                "grocery_list": [],
+            },
+        )
+
+        data = SavedPlanListSerializer(saved_plan).data
+
+        self.assertEqual(data["preview_image_url"], static(recipe.image_url))
+
 
 class ProfileIconTests(TestCase):
     def test_profile_icon_preference_is_saved_and_shown_in_navigation(self):

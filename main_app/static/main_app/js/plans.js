@@ -27,6 +27,21 @@ function render(plans) {
   plansEl.classList.toggle("is-expanded", plansExpanded);
   for (const plan of plans) {
     const card = el("article", undefined, { className: "saved-plan-card" });
+    const planLink = el("a", undefined, {
+      href: `/plans/${plan.id}/`,
+      className: "saved-plan-card__preview",
+      ariaLabel: `Open ${plan.name || "plan"}`,
+    });
+    if (plan.preview_image_url) {
+      planLink.append(el("img", undefined, {
+        src: plan.preview_image_url,
+        alt: "",
+        className: "saved-plan-card__image",
+        loading: "lazy",
+      }));
+    } else {
+      planLink.append(el("span", "Open plan", { className: "saved-plan-card__placeholder" }));
+    }
     const heading = el("h2");
     heading.append(el("a", plan.name || "Plan", { href: `/plans/${plan.id}/` }));
     const details = el("dl", undefined, { className: "saved-plan-card__details" });
@@ -60,7 +75,7 @@ function render(plans) {
     });
     const actions = el("div", undefined, { className: "saved-plan-card__actions" });
     actions.append(deleteButton);
-    card.append(heading, details, actions);
+    card.append(planLink, heading, details, actions);
     plansEl.append(card);
   }
 }

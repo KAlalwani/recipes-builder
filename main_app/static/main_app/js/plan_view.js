@@ -147,10 +147,12 @@ export function renderPlan(plan, container, options = {}) {
           loading: "lazy",
         }));
       }
-      ingredientCell.append(
+      const ingredientInfo = el("span", undefined, { className: "grocery-ingredient__info" });
+      ingredientInfo.append(
         el("strong", line.ingredient, { className: "grocery-ingredient__name" }),
         el("span", `${Number(line.needed)} ${line.unit} needed`, { className: "grocery-ingredient__amount" }),
       );
+      ingredientCell.append(ingredientInfo);
 
       row.append(
         boxCell,
