@@ -2,6 +2,7 @@
 {% load static %}
 
 {% block head %}
+<link rel="stylesheet" href="{% static 'css/plan.css' %}?v=9">
 <style>
     #status.error { color: var(--primary); }
     #plans-list { display: flex; gap: 1.25rem; margin: 1.5rem auto; max-width: 76rem; min-width: 0; overflow-x: auto; padding: 0.5rem 0.5rem 1.25rem; scroll-snap-type: x proximity; }
@@ -26,5 +27,5 @@
     <p id="empty-message" hidden>No saved plans yet. <a href="/dashboard">Generate one</a> and press "Save this plan".</p>
     <button id="plans-toggle" type="button" aria-expanded="false" aria-controls="plans-list" hidden>Expand all plans</button>
     <section id="plans-list" aria-label="Saved meal plans" hidden></section>
-    <script type="module" src="{% static 'main_app/js/plans.js' %}?v=5"></script>
+    <script type="module" src="{% static 'main_app/js/plans.js' %}?v=6"></script>
 {% endblock %}

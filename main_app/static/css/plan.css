@@ -3,31 +3,45 @@
 .plan-actions { margin: 0.75rem 0; display: flex; gap: 0.5rem; flex-wrap: wrap; }
 .plan-result-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
-  gap: 1rem;
+  grid-template-columns: minmax(16rem, 0.72fr) minmax(0, 1.5fr);
+  gap: 2rem;
   align-items: stretch;
 }
 .plan-result-layout > .note { grid-column: 1 / -1; }
 .plan-result-layout > .plan-days { grid-column: 1; }
 .plan-result-layout > .grocery { grid-column: 2; min-width: 0; overflow-x: auto; }
 /* Let the grocery list set the grid row; meal content scrolls within that height. */
-.plan-days { display: flex; flex-direction: column; min-width: 0; min-height: 0; contain: size; }
+.plan-days { align-self: stretch; display: flex; flex-direction: column; min-width: 0; min-height: 40rem; height: 100%; overflow: hidden; contain: layout paint; }
+.plan-days > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .meal-belt {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  flex: 1 1 0%;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 0.25rem 0.5rem 0.25rem 0;
-  scroll-snap-type: y proximity;
+  position: relative;
+  display: block;
+  flex: 1 1 auto;
+  height: 100%;
+  min-height: 28rem;
+  overflow: hidden;
+  padding: 0;
+  background-color: #fff8f1;
+  background-image: linear-gradient(90deg, rgb(146 48 47 / 38%) 50%, transparent 50%), linear-gradient(rgb(146 48 47 / 38%) 50%, transparent 50%);
+  background-size: 1.65rem 1.65rem;
 }
-.meal-day-group { display: grid; gap: 0.65rem; scroll-snap-align: start; }
-.meal-day-group h3 { margin: 0.25rem 0 0; }
+.meal-track {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.75rem 1rem 1.2rem;
+  animation: meal-rail 28s linear infinite;
+  will-change: transform;
+}
+.meal-belt:hover .meal-track,
+.meal-belt:focus-within .meal-track { animation-play-state: paused; }
+@keyframes meal-rail {
+  to { transform: translateY(-100%); }
+}
+.meal-day-group { position: relative; display: grid; gap: 0.65rem; padding-top: 2rem; scroll-snap-align: start; }
+.meal-day-group h3 { position: absolute; z-index: 6; top: 0.15rem; left: 50%; width: auto; height: auto; margin: 0; padding: 0.28rem 0.65rem; overflow: visible; clip: auto; color: #fff; background: var(--primary); border-radius: 999px; box-shadow: 0 3px 10px rgb(66 45 28 / 14%); font-family: var(--font-body); font-size: 0.82rem; line-height: 1; white-space: nowrap; transform: translateX(-50%); }
 .meal-card { display: grid; gap: 0.35rem; border: 0; padding: 0; background: transparent; }
 .meal-card__slot { display: none; }
-.meal-card__recipe { position: relative; display: block; min-height: 14rem; min-width: 0; overflow: hidden; border-radius: 12px; font-weight: 600; color: #fff; }
+.meal-card__recipe { position: relative; display: block; min-height: 13.5rem; min-width: 0; overflow: hidden; border-radius: 50%; font-weight: 600; color: #fff; }
 .meal-card__recipe-title { min-width: 0; overflow-wrap: anywhere; }
 .meal-card__image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; border-radius: 12px; background: transparent; }
 .meal-card__overlay {
@@ -54,17 +68,22 @@
 .meal-card__recipe:hover .meal-card__overlay,
 .meal-card__recipe:focus-visible .meal-card__overlay { opacity: 1; transform: translateX(0); }
 .meal-card__empty { color: #666; }
-.meal-card .swap { justify-self: start; margin: 0; }
+.meal-card .swap { position: absolute; right: 0.65rem; bottom: 0.65rem; z-index: 4; margin: 0; }
+.meal-card { position: relative; }
 .plan-days .meta, .meta { color: #555; }
 button.swap { font-size: 0.8rem; }
+.plan-icon-button { display: inline-grid; place-items: center; width: 2.65rem; height: 2.65rem; min-height: 2.65rem; padding: 0.55rem; border: 0; border-radius: 50%; color: var(--primary); background: rgb(242 240 235 / 94%); box-shadow: 0 3px 10px rgb(66 45 28 / 14%); }
+.plan-icon-button:hover { color: #fff; background: var(--secondary); box-shadow: 0 3px 10px rgb(66 45 28 / 14%); transform: none; }
+.plan-icon-button svg { width: 100%; height: 100%; }
 .note { background: rgb(58 101 39 / 9%); padding: 0.7rem 0.9rem; border-radius: 0.75rem; color: var(--ink); }
-.grocery table { width: 100%; border-collapse: separate; border-spacing: 0 0.65rem; margin: 0.5rem 0; }
-.grocery th, .grocery td { border: 0; padding: 0.65rem 0.75rem; text-align: left; vertical-align: middle; background: rgb(255 255 255 / 34%); }
+.grocery { padding: 1rem 1.25rem 1.5rem; background: rgb(242 240 235 / 46%); }
+.grocery > h2 { margin: 0 0 1.1rem; color: var(--secondary); font-size: clamp(2rem, 4vw, 3.5rem); text-align: left; }
+.grocery table { width: 100%; border-collapse: separate; border-spacing: 0 0.85rem; margin: 0; }
+.grocery th, .grocery td { border: 0; padding: 0.75rem 0.65rem; text-align: left; vertical-align: middle; background: transparent; }
 .grocery th:first-child, .grocery td:first-child { border-radius: 0.75rem 0 0 0.75rem; }
 .grocery th:last-child, .grocery td:last-child { border-radius: 0 0.75rem 0.75rem 0; }
-.grocery th { padding-top: 0.25rem; padding-bottom: 0.25rem; background: transparent; color: var(--secondary); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
-.grocery .grocery-ingredient { position: relative; display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); align-items: center; gap: 0.7rem; min-width: 12rem; min-height: 5.75rem; overflow: visible; }
-.grocery-ingredient__image { display: block; width: 5.25rem; height: 5.25rem; object-fit: contain; }
+.grocery th { padding-top: 0.15rem; padding-bottom: 0.15rem; background: transparent; color: var(--secondary); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.grocery .grocery-ingredient { position: relative; display: block; min-width: 8rem; min-height: 0; overflow: visible; }
 .grocery-ingredient__info { display: block; min-width: 0; }
 .grocery-ingredient__name { position: static; max-width: 10rem; overflow-wrap: anywhere; }
 .grocery-ingredient__amount { position: static; display: block; margin-top: 0.35rem; font-size: 0.8rem; color: var(--muted); }
@@ -72,10 +91,36 @@ button.swap { font-size: 0.8rem; }
 .grocery-price__total, .grocery-price__unit { display: block; }
 .grocery-price__total { color: var(--primary); font-family: var(--font-display); font-weight: 400; }
 .grocery-price__unit { margin-top: 0.2rem; color: var(--muted); font-size: 0.78rem; }
+.grocery input[type="checkbox"] { width: 1.65rem; height: 1.65rem; accent-color: var(--secondary); cursor: pointer; }
+.grocery-ingredient__name { color: var(--ink); font-family: var(--font-accent); font-size: 1.2rem; font-weight: 400; }
 .grocery tr.done td { text-decoration: line-through; color: #777; }
 .grocery tr.done td:first-child { text-decoration: none; }
-.grocery .total { font-weight: bold; }
-.similar { font-size: 0.85rem; color: var(--primary); margin-top: 0.3rem; text-decoration: none; }
+.grocery .total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.25rem;
+  margin: 1.25rem 0 0;
+  padding: 0.6rem 1rem;
+  border-top: 0.42rem solid var(--primary);
+  border-bottom: 0.42rem solid var(--primary);
+  color: #5d5c5c;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: clamp(1.8rem, 4vw, 3.75rem);
+  font-weight: 700;
+  line-height: 1;
+}
+.grocery .total__currency { letter-spacing: 0.02em; }
+.grocery .total__amount { font-family: var(--font-accent); font-size: 1.08em; font-weight: 400; letter-spacing: 0.02em; }
+.grocery .total__details { margin: 0.45rem 0 0; color: var(--muted); text-align: right; }
+.stock-notice { position: relative; display: inline-block; margin-left: 0.35rem; vertical-align: middle; }
+.stock-notice__trigger { display: inline-grid; place-items: center; width: 1.65rem; height: 1.65rem; min-height: 0; padding: 0; border: 1px solid var(--primary); border-radius: 50%; color: var(--primary); background: transparent; box-shadow: none; font-family: var(--font-display); font-size: 0.95rem; line-height: 1; }
+.stock-notice__trigger:hover { color: #fff; background: var(--primary); transform: none; }
+.stock-notice__popup { position: absolute; z-index: 20; right: 0; bottom: calc(100% + 0.5rem); width: min(16rem, 75vw); padding: 0.8rem; border: 1px solid rgb(146 48 47 / 25%); border-radius: 0.7rem; color: var(--ink); background: var(--surface); box-shadow: var(--shadow); font-size: 0.82rem; line-height: 1.35; text-align: left; }
+.stock-notice__popup[hidden] { display: none; }
+.stock-notice__popup p { margin: 0 0 0.65rem; }
+.stock-notice__popup .plan-icon-button { width: 2.25rem; height: 2.25rem; min-height: 2.25rem; }
 .removed button { font-size: 0.8rem; }
 #recipe-sheets { display: none; }
 .sheet { margin-bottom: 2rem; }
@@ -83,7 +128,8 @@ button.swap { font-size: 0.8rem; }
 @media (max-width: 28rem) {
   .plan-result-layout { grid-template-columns: minmax(0, 1fr); }
   .plan-result-layout > .plan-days, .plan-result-layout > .grocery { grid-column: 1; }
-  .meal-belt { flex: 0 0 auto; max-height: min(65vh, 40rem); max-height: min(65dvh, 40rem); }
+  .plan-days { height: 32rem; }
+  .meal-belt { min-height: 32rem; }
 }
 
 @media print {
@@ -93,6 +139,8 @@ button.swap { font-size: 0.8rem; }
   .grocery input[type="checkbox"] { display: inline-block !important; }
   .grocery tr.done td { text-decoration: none; color: inherit; }
   .meal-belt { max-height: none; overflow: visible; }
+  .meal-track { animation: none; }
+  .meal-track--clone { display: none; }
   .meal-card { break-inside: avoid; }
   body.print-list .plan-result-layout { grid-template-columns: minmax(0, 1fr); }
   body.print-list .plan-result-layout > .grocery { grid-column: 1; }

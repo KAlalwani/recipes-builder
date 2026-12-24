@@ -63,7 +63,24 @@ function render(plans) {
     addDetail("Meals", `${plan.days} day(s): ${plan.meal_types.join(", ")}`);
     addDetail("Total", `BD ${Number(plan.total_cost_bd).toFixed(3)}`);
 
-    const deleteButton = el("button", "Delete", { type: "button" });
+    const deleteButton = el("button", undefined, {
+      type: "button",
+      className: "plan-icon-button",
+      ariaLabel: `Delete ${plan.name || "plan"}`,
+      title: "Delete plan",
+    });
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", "M3 6h18M8 6V3h8v3m-9 0 1 15h8l1-15M10 10v7M14 10v7");
+    path.setAttribute("fill", "none");
+    path.setAttribute("stroke", "currentColor");
+    path.setAttribute("stroke-width", "2");
+    path.setAttribute("stroke-linecap", "round");
+    path.setAttribute("stroke-linejoin", "round");
+    svg.append(path);
+    deleteButton.append(svg);
     deleteButton.addEventListener("click", async () => {
       if (!confirm(`Delete "${plan.name}"?`)) return;
       try {

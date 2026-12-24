@@ -2,10 +2,11 @@
 {% load static %}
 
 {% block head %}
-<link rel="stylesheet" href="{% static 'css/plan.css' %}?v=8">
+<link rel="stylesheet" href="{% static 'css/plan.css' %}?v=9">
 <style>
     #status.error { color: var(--primary); }
-    #save-area { margin: 1rem 0; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+    #save-area { margin: 0 auto 1.25rem; display: flex; justify-content: center; gap: 0.5rem; align-items: center; flex-wrap: wrap; max-width: 36rem; }
+    #save-area input { flex: 1 1 16rem; }
 </style>
 {% endblock head %}
 
@@ -14,19 +15,25 @@
     <h1>Your generated plan</h1>
     <p id="status" role="status"></p>
     <p id="plan-store" class="plan-store" hidden></p>
-    <section id="plan-result" class="plan-result-layout"></section>
-
-    <section id="plan-actions" class="plan-actions" hidden>
-        <button type="button" id="print-list">Print grocery list</button>
-        <button type="button" id="print-recipes">Print recipes</button>
-    </section>
-
     <section id="save-area" hidden>
-        <input type="text" id="plan-name" placeholder="Name this plan (optional)" maxlength="120">
-        <button type="button" id="save-plan">Save this plan</button>
+        <input type="text" id="plan-name" placeholder="Name this plan (optional)" maxlength="120" aria-label="Plan name">
+        <button type="button" id="save-plan" class="plan-icon-button" aria-label="Save this plan" title="Save this plan">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h12l2 2v16H5zM8 3v6h8V3M8 21v-7h8v7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        </button>
         <span id="save-message"></span>
     </section>
 
+    <section id="plan-actions" class="plan-actions" hidden>
+        <button type="button" id="print-list" class="plan-icon-button" aria-label="Print grocery list" title="Print grocery list">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" id="print-recipes" class="plan-icon-button" aria-label="Print recipes" title="Print recipes">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l4 4v16H6zM15 2v5h4M9 11h7M9 15h7M9 19h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        </button>
+    </section>
+
+    <section id="plan-result" class="plan-result-layout"></section>
+
     <section id="recipe-sheets"></section>
-    <script type="module" src="{% static 'main_app/js/plan_generated.js' %}?v=5"></script>
+    <script type="module" src="{% static 'main_app/js/plan_generated.js' %}?v=6"></script>
 {% endblock %}

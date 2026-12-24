@@ -11,6 +11,9 @@ const excludedBox = document.getElementById("excluded-chips");
 let excludedIds = []; // ingredients the user never wants, from their saved preferences
 let ingredients = [];
 let supermarkets = [];
+const servingsInput = form.elements.servings;
+const servingPeople = document.getElementById("serving-people");
+const MAX_VISIBLE_SERVINGS = 8;
 
 function showStatus(message, isError = false) {
   statusEl.textContent = message;
@@ -31,10 +34,39 @@ function setChecked(name, ids = []) {
   });
 }
 
+function renderServingPeople() {
+  const servings = Math.max(1, Number(servingsInput.value) || 1);
+  const visibleCount = Math.min(servings, MAX_VISIBLE_SERVINGS);
+  servingPeople.replaceChildren();
+  for (let index = 1; index <= MAX_VISIBLE_SERVINGS; index++) {
+    const person = el("button", undefined, {
+      type: "button",
+      className: `serving-person${index <= visibleCount ? " is-filled" : ""}`,
+      tabIndex: -1,
+    });
+    person.append(el("img", undefined, {
+      src: servingPeople.dataset.imageUrl,
+      alt: "",
+    }));
+    person.addEventListener("click", () => {
+      servingsInput.value = String(index);
+      renderServingPeople();
+      servingsInput.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    servingPeople.append(person);
+  }
+  if (servings > MAX_VISIBLE_SERVINGS) {
+    servingPeople.append(el("span", `+${servings - MAX_VISIBLE_SERVINGS}`, {
+      className: "serving-more",
+      title: `${servings} servings selected`,
+    }));
+  }
+}
+
 function renderExcluded() {
   excludedBox.replaceChildren();
   if (excludedIds.length === 0) {
-    excludedBox.append(el("span", "None"));
+    excludedBox.append(el("span", "No excluded ingredients yet", { className: "empty-option-hint" }));
     return;
   }
   for (const id of excludedIds) {
@@ -92,7 +124,8 @@ async function init() {
     // Prefill from saved preferences
     if (prefs.preferred_supermarket) select.value = prefs.preferred_supermarket;
     fillSupermarketOptions(document.getElementById("supermarket-options"), select, supermarkets);
-    if (prefs.servings) form.elements.servings.value = prefs.servings;
+    if (prefs.servings) servingsInput.value = prefs.servings;
+    renderServingPeople();
     if (prefs.budget_bd) form.elements.budget.value = prefs.budget_bd;
     setChecked("diet", prefs.dietary_restrictions);
     setChecked("tool", prefs.avalibale_tools);
@@ -116,6 +149,8 @@ document.getElementById("add-excluded").addEventListener("click", () => {
   showStatus("");
   renderExcluded();
 });
+
+servingsInput.addEventListener("input", renderServingPeople);
 
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
@@ -156,4 +191,5 @@ document.getElementById("save-prefs").addEventListener("click", async () => {
   }
 });
 
+renderServingPeople();
 init();

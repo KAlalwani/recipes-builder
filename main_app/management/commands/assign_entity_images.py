@@ -23,6 +23,7 @@ IMAGE_GROUPS = (
             "Dairy-free": "dairy_free_tag.png",
             "Gluten-free": "gluten_free_tag.png",
             "Halal": "halal_tag.png",
+            "Pescatarian": "pascatrarian.png",
             "Vegan": "vegan_tag.png",
             "Vegetarian": "vegetarian_tag.png",
         },

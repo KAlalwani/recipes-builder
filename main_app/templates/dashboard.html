@@ -4,23 +4,48 @@
 {% block head %}
 <link rel="stylesheet" href="{% static 'css/plan.css' %}">
 <style>
-    #plan-form { display: grid; gap: 1rem; max-width: 42rem; margin: 0 auto; padding: clamp(1rem, 3vw, 2rem); border-radius: 1.25rem; background: var(--surface); box-shadow: var(--shadow); }
-    #plan-form label { display: grid; gap: 0.25rem; }
+    #plan-form { display: grid; gap: 1.1rem; max-width: 44rem; margin: 0 auto; padding: clamp(1rem, 3vw, 2rem); border: 0; background: transparent; box-shadow: none; }
+    #plan-form label { display: grid; gap: 0.35rem; }
     #plan-form .supermarket-select-row select { width: 0; }
-    #plan-form .inline label,     #diet-options label, #tool-options label { align-items: center; margin-right: 0; }
-    #plan-form .servings-field__label { display: flex; align-items: center; gap: 0.5rem; }
-    #plan-form .servings-icon { width: 2rem; height: 2rem; object-fit: contain; }
+    #plan-form fieldset { border: 1px solid rgb(58 101 39 / 35%); background: transparent; }
+    #plan-form input:not([type="checkbox"]):not([type="radio"]), #plan-form select, #plan-form textarea { background: var(--surface); }
+    #plan-form .inline { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.65rem; }
+    #plan-form .inline legend { grid-column: 1 / -1; }
+    #plan-form .inline label { display: grid; place-items: center; min-height: 3.25rem; margin: 0; padding: 0.45rem 0.55rem; border: 1px solid rgb(58 101 39 / 28%); border-radius: 0.75rem; text-align: center; cursor: pointer; }
+    #plan-form .inline label:has(input:checked) { color: #fff; background: var(--secondary); border-color: var(--secondary); }
+    #plan-form .inline input { margin: 0 0 0.15rem; accent-color: var(--secondary); }
+    #plan-form .servings-field { gap: 0.55rem; }
+    #plan-form .servings-field__label { display: block; }
+    #serving-people { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 0.25rem; min-height: 3.4rem; padding: 0.3rem; }
+    #serving-people .serving-person, #serving-people .serving-more { width: 3rem; height: 3rem; min-height: 0; padding: 0.25rem; border: 0; border-radius: 0.35rem; color: inherit; background: transparent; box-shadow: none; }
+    #serving-people .serving-person:hover, #serving-people .serving-more:hover { color: inherit; background: transparent; box-shadow: none; transform: none; }
+    #serving-people img { width: 100%; height: 100%; object-fit: contain; filter: grayscale(1); opacity: 0.35; transition: filter 120ms ease, opacity 120ms ease, transform 120ms ease; }
+    #serving-people .serving-person.is-filled img { filter: none; opacity: 1; }
+    #serving-people .serving-person:hover img { transform: scale(1.05); }
+    #serving-people .serving-more { display: grid; place-items: center; color: var(--secondary); font-family: var(--font-display); font-size: 2rem; }
+    #plan-form .servings-input-row { display: flex; justify-content: center; }
+    #plan-form .servings-input-row input { width: 5rem; text-align: center; }
     #status.error { color: var(--primary); }
     #status { margin-top: 1rem; text-align: center; }
     .chip { border: 1px solid var(--secondary); border-radius: 999px; padding: 0.2rem 0.7rem; background: var(--secondary); color: #fff; cursor: pointer; }
-    .chip.ingredient-chip { position: relative; width: 3.5rem; height: 3.5rem; padding: 0.2rem; border: 0; border-radius: 0.5rem; background: transparent; }
-    #diet-options label, #tool-options label { display: inline-grid; }
+    .chip.ingredient-chip { position: relative; width: 4rem; height: 4rem; padding: 0.15rem; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+    .chip.ingredient-chip img { filter: none; }
+    #excluded-picker { display: flex; align-items: center; gap: 0.5rem; }
+    #excluded-picker input { flex: 1 1 auto; min-width: 0; }
+    #excluded-chips { display: flex; flex-wrap: wrap; gap: 0.7rem; min-height: 4.5rem; margin-top: 0.75rem; padding-top: 0.25rem; }
+    #diet-options, #tool-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.25rem, 1fr)); justify-items: center; gap: 1.7rem 0.55rem; padding: 0.65rem 0.2rem 1.35rem; }
+    #diet-options label, #tool-options label { display: inline-grid; width: 4rem; height: 4rem; margin: 0 !important; }
+    #diet-options .image-option img, #tool-options .image-option img { max-width: 3.45rem; max-height: 3.45rem; }
+    #diet-options .option-label, #tool-options .option-label { max-width: 5.25rem; }
+    #plan-form .form-actions { display: flex; justify-content: center; gap: 0.75rem; flex-wrap: wrap; margin-top: 0.5rem; }
+    @media (max-width: 34rem) {
+        #plan-form .inline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        #diet-options, #tool-options { grid-template-columns: repeat(3, minmax(5rem, 1fr)); }
+    }
 </style>
 {% endblock head %}
 
 {% block content %}
-    <h1>Welcome {{ user.username }}!</h1>
-
     <section>
         <h2>Plan my meals</h2>
         <form id="plan-form">
@@ -42,11 +67,11 @@
                 <input type="number" name="days" min="1" max="14" value="3" required>
             </label>
             <label class="servings-field">
-                <span class="servings-field__label">
-                    <img src="{% static 'images/assets/person_eating.png' %}" alt="" class="servings-icon">
-                    Servings per meal
+                <span class="servings-field__label">Servings per meal</span>
+                <span id="serving-people" data-image-url="{% static 'images/assets/person_eating.png' %}" aria-hidden="true"></span>
+                <span class="servings-input-row">
+                    <input type="number" name="servings" min="1" value="2" required aria-label="Number of servings per meal">
                 </span>
-                <input type="number" name="servings" min="1" value="2" required>
             </label>
             <label>Budget for the whole plan, in BD (optional)
                 <input type="number" name="budget" min="0" step="0.001">
@@ -61,10 +86,12 @@
             </fieldset>
             <fieldset>
                 <legend>Never include these ingredients (allergies, dislikes)</legend>
-                <div id="excluded-chips"></div>
-                <input type="text" name="excluded_input" list="ingredient-list" autocomplete="off" placeholder="Start typing an ingredient">
+                <div id="excluded-picker">
+                    <input type="text" name="excluded_input" list="ingredient-list" autocomplete="off" placeholder="Start typing an ingredient">
+                    <button type="button" id="add-excluded">Add</button>
+                </div>
                 <datalist id="ingredient-list"></datalist>
-                <button type="button" id="add-excluded">Add</button>
+                <div id="excluded-chips"></div>
             </fieldset>
             <fieldset>
                 <legend>Kitchen tools I have (leave empty for no limit)</legend>
@@ -77,12 +104,12 @@
                 <label><input type="checkbox" name="allow_unpriced" checked>
                     Include recipes even if some ingredients have no price (unpriced items are listed separately)</label>
             </details>
-            <div>
+            <div class="form-actions">
                 <button type="submit" id="plan-button">Generate plan</button>
                 <button type="button" id="save-prefs">Save as my preferences</button>
             </div>
         </form>
         <p id="status" role="status"></p>
     </section>
-    <script type="module" src="{% static 'main_app/js/dashboard.js' %}?v=9"></script>
+    <script type="module" src="{% static 'main_app/js/dashboard.js' %}?v=10"></script>
 {% endblock %}
