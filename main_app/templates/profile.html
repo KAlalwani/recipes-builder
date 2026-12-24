@@ -57,7 +57,11 @@
     .summary-shortcut__meal { position: absolute; z-index: 2; top: 50%; left: 50%; width: 3.5rem !important; height: 3.5rem !important; transform: translate(-50%, -50%); }
     .profile-main .card-section + .card-section { border-top: 1px solid rgb(58 101 39 / 12%); }
     .profile-main h2 { color: var(--primary); font-size: 1.15rem; text-align: left; }
-    #prefs-form fieldset { border: 0; border-top: 1px solid rgb(58 101 39 / 18%); border-radius: 0; padding-left: 0; padding-right: 0; }
+    .profile-main > .card-section > h2 { width: fit-content; margin: 0 0 -0.65rem 0.6rem; padding: 0 0.5rem; color: var(--secondary); font-family: var(--font-display); font-size: 1rem; font-weight: 400; text-align: left; background: var(--surface); transform: translateY(0.15rem); }
+    #prefs-form > label > span, #prefs-form > label { color: var(--secondary); font-family: var(--font-display); font-size: 1rem; font-weight: 400; }
+    #prefs-form .supermarket-field { padding: 0.75rem; border: 1px solid rgb(58 101 39 / 24%); border-radius: 0.75rem; background: var(--surface); }
+    #prefs-form fieldset { border: 1px solid rgb(58 101 39 / 24%); border-radius: 0.75rem; padding-left: 0.9rem; padding-right: 0.9rem; background: var(--surface); }
+    #prefs-form .profile-value-label { padding: 0.75rem; border: 1px solid rgb(58 101 39 / 24%); border-radius: 0.75rem; background: var(--surface); }
     #prefs-form .profile-value-label { display: grid; gap: 0.35rem; color: var(--secondary); font-family: var(--font-display); font-size: 0.95rem; }
     #prefs-form > div:last-of-type { display: flex; justify-content: flex-end; }
     @media (max-width: 28rem) {
@@ -117,7 +121,7 @@
             <section class="card-section flex flex-col">
                 <h2>Meal planning preferences</h2>
                 <form id="prefs-form" class="profile-form">
-                    <label>My supermarket
+                    <label class="supermarket-field"><span>My supermarket</span>
                         <div class="supermarket-select-row">
                             <select name="supermarket"></select>
                             <div id="supermarket-options" class="supermarket-options" role="radiogroup" aria-label="Supermarket"></div>

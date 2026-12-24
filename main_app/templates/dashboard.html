@@ -7,14 +7,22 @@
     #plan-form { display: grid; gap: 1.1rem; max-width: 44rem; margin: 0 auto; padding: clamp(1rem, 3vw, 2rem); border: 0; background: transparent; box-shadow: none; }
     #plan-form label { display: grid; gap: 0.35rem; }
     #plan-form .supermarket-select-row select { width: 0; }
-    #plan-form fieldset { border: 1px solid rgb(58 101 39 / 35%); background: transparent; }
+    #plan-form .supermarket-field { padding: 0.75rem; border: 1px solid rgb(58 101 39 / 35%); border-radius: 0.75rem; background: var(--surface); }
+    #plan-form .supermarket-field > span { color: var(--secondary); font-family: var(--font-display); font-weight: 400; }
+    #plan-form fieldset { border: 1px solid rgb(58 101 39 / 35%); background: var(--surface); }
+    #plan-form > h2, #plan-form legend, #plan-form > label, #plan-form .servings-field__label, #plan-form .budget-field > span { color: var(--secondary); font-family: var(--font-display); font-weight: 400; }
+    #plan-form legend { padding: 0 0.6rem; font-size: 1rem; }
+    #plan-form > label { font-size: 0.95rem; }
+    #plan-form .days-field, #plan-form .calories-field { position: relative; margin-top: 0.55rem; padding: 1rem 0.75rem 0.75rem; border: 1px solid rgb(58 101 39 / 35%); border-radius: 0.75rem; background: var(--surface); }
+    #plan-form .days-field > span, #plan-form .calories-field > span, #plan-form .servings-field__label, #plan-form .budget-field > span, #plan-form .supermarket-field > span { position: relative; top: -1.55rem; align-self: start; width: fit-content; margin-bottom: -1.2rem; padding: 0 0.5rem; background: var(--surface); }
     #plan-form input:not([type="checkbox"]):not([type="radio"]), #plan-form select, #plan-form textarea { background: var(--surface); }
     #plan-form .inline { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.65rem; }
     #plan-form .inline legend { grid-column: 1 / -1; }
     #plan-form .inline label { display: grid; place-items: center; min-height: 3.25rem; margin: 0; padding: 0.45rem 0.55rem; border: 1px solid rgb(58 101 39 / 28%); border-radius: 0.75rem; text-align: center; cursor: pointer; }
+    #plan-form .inline label { background: var(--surface); }
     #plan-form .inline label:has(input:checked) { color: #fff; background: var(--secondary); border-color: var(--secondary); }
     #plan-form .inline input { margin: 0 0 0.15rem; accent-color: var(--secondary); }
-    #plan-form .servings-field { gap: 0.55rem; }
+    #plan-form .servings-field, #plan-form .budget-field { gap: 0.55rem; padding: 0.75rem; border: 1px solid rgb(58 101 39 / 24%); border-radius: 0.75rem; background: var(--surface); }
     #plan-form .servings-field__label { display: block; }
     #serving-people { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 0.25rem; min-height: 3.4rem; padding: 0.3rem; }
     #serving-people .serving-person, #serving-people .serving-more { width: 3rem; height: 3rem; min-height: 0; padding: 0.25rem; border: 0; border-radius: 0.35rem; color: inherit; background: transparent; box-shadow: none; }
@@ -79,7 +87,7 @@
         </div>
         <h2>Plan my meals</h2>
         <form id="plan-form">
-            <label>Supermarket
+            <label class="supermarket-field"><span>Supermarket</span>
                 <div class="supermarket-select-row">
                     <select name="supermarket" required></select>
                     <div id="supermarket-options" class="supermarket-options" role="radiogroup" aria-label="Supermarket"></div>
@@ -93,7 +101,7 @@
                 <label><input type="checkbox" name="meal" value="snack"> Snack</label>
                 <label><input type="checkbox" name="meal" value="dessert"> Dessert</label>
             </fieldset>
-            <label>For how many days?
+            <label class="days-field"><span>For how many days?</span>
                 <input type="number" name="days" min="1" max="14" value="3" required>
             </label>
             <label class="servings-field">
@@ -106,7 +114,7 @@
             <label class="budget-field"><span>Budget for the whole plan in BD <small>(optional)</small></span>
                 <input type="number" name="budget" min="0" step="0.001">
             </label>
-            <label>Maximum calories per person per day (optional)
+            <label class="calories-field"><span>Maximum calories per person per day (optional)</span>
                 <input type="number" name="max_calories_per_day" min="1" step="1" placeholder="No limit">
             </label>
             <fieldset>
