@@ -10,30 +10,34 @@
     #diet-options label { align-items: center; }
     .chip { border: 1px solid var(--secondary); border-radius: 999px; padding: 0.2rem 0.7rem; background: var(--secondary); color: #fff; cursor: pointer; }
     #status.error { color: var(--primary); }
-    .filters-panel { width: min(24rem, calc(100vw - 3rem)); height: 100%; overflow-y: auto; padding: 1.25rem; background: var(--surface); box-shadow: 0 0 1.5rem rgb(36 31 27 / 25%); }
+    .filters-panel { width: min(23rem, calc(100vw - 3rem)); height: 100%; overflow-y: auto; padding: 1.4rem 1.6rem; border-left: 0.8rem solid transparent; border-image: repeating-linear-gradient(0deg, var(--primary) 0 0.7rem, #fff8f1 0.7rem 1.4rem) 30; background: var(--surface); box-shadow: -5px 0 18px rgb(36 31 27 / 12%); }
     .filters-panel > .close-filters { display: block; margin-bottom: 0.75rem; text-align: right; cursor: pointer; }
-    #recipe-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 1.25rem; margin: 1.5rem 0; }
-    .card { display: block; box-sizing: border-box; min-width: 0; border: 0; border-radius: 1rem; padding: 1rem; color: inherit; background: var(--surface); box-shadow: 0 8px 22px rgb(66 45 28 / 8%); text-decoration: none; transition: transform 150ms ease, box-shadow 150ms ease; }
-    .card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
-    .card > img { width: 100%; height: 9rem; object-fit: cover; border-radius: 4px; }
-    .card--with-image { position: relative; margin-top: 4.5rem; padding-top: 4.75rem; }
+    #recipe-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.3rem 1.5rem; margin: 2rem auto; max-width: 78rem; }
+    .card { position: relative; display: block; box-sizing: border-box; min-width: 0; min-height: 17rem; border: 0; border-radius: 0; padding: 9rem 0.75rem 0.75rem; overflow: visible; color: inherit; background-color: #fff8f1; background-image: linear-gradient(90deg, rgb(146 48 47 / 46%) 50%, transparent 50%), linear-gradient(rgb(146 48 47 / 46%) 50%, transparent 50%); background-size: 1.05rem 1.05rem; box-shadow: none; text-decoration: none; transition: transform 150ms ease; }
+    .card:hover { transform: translateY(-3px); }
+    .card > img { width: 100%; height: 10rem; object-fit: contain; border-radius: 0; }
+    .card--with-image { position: relative; margin-top: 0.75rem; padding-top: 9rem; }
     .card--with-image > img {
         position: absolute;
-        top: -4.5rem;
-        left: 0.75rem;
-        width: calc(100% - 1.5rem);
-        height: 9rem;
+        top: -0.8rem;
+        left: 5%;
+        width: 90%;
+        height: 10rem;
         object-fit: contain;
         filter: drop-shadow(0 4px 12px #0003);
     }
     .card__content { width: 100%; min-width: 0; }
-    .card h3 { margin: 0.5rem 0 0.35rem; color: var(--primary); font-size: 1.15rem; text-align: center; }
-    .card .meta { color: var(--muted); font-size: 0.9rem; margin: 0; text-align: center; }
+    .card__content { padding: 0.55rem 0.6rem; background: rgb(255 253 248 / 94%); }
+    .card h3 { margin: 0.1rem 0 0.25rem; color: var(--secondary); font-size: 0.98rem; line-height: 1.15; text-align: center; }
+    .card .meta { color: var(--muted); font-family: var(--font-accent); font-size: 0.86rem; margin: 0; text-align: center; }
     .card__tags { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.35rem; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; margin: 0.4rem 0 0; }
-    .card .diet-tag { color: inherit; font-size: 0.8rem; }
+    .card__tags { justify-content: center; }
+    .card .diet-tag { width: 1.65rem; height: 1.65rem; color: inherit; font-size: 0.8rem; }
     .card .rating { margin: 0.3rem 0 0; font-size: 0.9rem; color: var(--primary); text-align: center; }
     .recipes-toolbar { display: flex; justify-content: center; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 1rem; }
     #status { min-height: 1.5rem; margin: 0.75rem 0; color: var(--secondary); text-align: center; }
+    @media (min-width: 64rem) { #recipe-list { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (max-width: 34rem) { #recipe-list { grid-template-columns: minmax(0, 1fr); } }
 </style>
 {% endblock head %}
 

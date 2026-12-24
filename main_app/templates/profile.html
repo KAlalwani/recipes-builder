@@ -3,19 +3,21 @@
 
 {% block head %}
 <style>
-    .profile-layout { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.8fr); gap: 0.75rem; align-items: start; }
+    .profile-layout { display: grid; grid-template-columns: minmax(13rem, 0.45fr) minmax(0, 1.9fr); gap: 2.5rem; align-items: start; max-width: 70rem; margin: 0 auto; }
     .profile-account, .profile-main { min-width: 0; }
-    .profile-main { display: grid; gap: 1rem; }
-    section.card-section { border: 0; border-radius: 1rem; padding: 1.1rem 1.25rem; margin: 0; min-width: 0; background: var(--surface); box-shadow: 0 8px 24px rgb(66 45 28 / 7%); }
+    .profile-main { display: grid; gap: 0.35rem; }
+    section.card-section { border: 0; border-radius: 0; padding: 0.9rem 0; margin: 0; min-width: 0; background: transparent; box-shadow: none; }
+    .profile-account section.card-section { position: sticky; top: 1rem; padding: 0.5rem 0 0.5rem 1.2rem; border-left: 0.8rem solid transparent; border-image: repeating-linear-gradient(0deg, var(--primary) 0 0.7rem, #fff8f1 0.7rem 1.4rem) 30; }
     form.profile-form { display: grid; gap: 0.75rem; }
     form.profile-form label { display: grid; gap: 0.25rem; }
     form.profile-form input:not([type="checkbox"]), form.profile-form select { box-sizing: border-box; min-width: 0; width: 100%; }
     #diet-options, #tool-options { gap: 0.75rem; }
     #prefs-form .supermarket-select-row select { width: 0; }
-    .account-heading { display: flex; align-items: flex-start; gap: 0.8rem; }
+    .account-heading { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.8rem; }
     .account-heading-copy { flex: 1 1 auto; min-width: 0; }
-    .account-heading-copy h2 { margin-top: 0; }
-    #account-profile-icon { width: 4.75rem; height: 4.75rem; flex: 0 0 4.75rem; object-fit: contain; padding: 0.35rem; box-sizing: border-box; border: 2px solid var(--primary); border-radius: 50%; background: rgb(255 255 255 / 65%); }
+    .account-heading-copy h2 { margin: 0 0 0.2rem; color: var(--secondary); font-size: 1.2rem; text-align: left; }
+    .account-heading-copy p { margin: 0; font-size: 0.9rem; }
+    #account-profile-icon { width: 6.25rem; height: 6.25rem; flex: 0 0 6.25rem; object-fit: contain; padding: 0.4rem; box-sizing: border-box; border: 2px solid var(--primary); border-radius: 50%; outline: 0.15rem solid var(--primary); outline-offset: 0.18rem; background: var(--surface); }
     #account-profile-icon[hidden] { display: none; }
     #profile-icon-options .image-option { width: 4.75rem; height: 4.75rem; }
     #profile-icon-options .profile-icon-option--empty { color: #555; background: #eee; }
@@ -27,10 +29,16 @@
     .chip { border: 1px solid var(--secondary); border-radius: 999px; padding: 0.2rem 0.7rem; background: var(--secondary); color: #fff; cursor: pointer; }
     .chip.ingredient-chip { position: relative; width: 3.5rem; height: 3.5rem; padding: 0.2rem; border: 0; border-radius: 0.5rem; background: transparent; }
     #prefs-form #diet-options label, #prefs-form #tool-options label { display: inline-grid; }
-    .review { border-top: 1px solid #eee; padding: 0.4rem 0; }
-    .summary p { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0; }
+    .review { border-top: 1px solid rgb(58 101 39 / 18%); padding: 0.7rem 0; }
+    .summary p { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 0; }
+    .summary a { display: grid; place-items: center; min-height: 8rem; padding: 0.7rem; color: var(--primary); border-bottom: 0.25rem solid var(--primary); font-family: var(--font-display); font-size: 1rem; text-decoration: none; }
+    .profile-main .card-section + .card-section { border-top: 1px solid rgb(58 101 39 / 12%); }
+    .profile-main h2 { color: var(--primary); font-size: 1.15rem; text-align: left; }
+    #prefs-form fieldset { border: 0; border-top: 1px solid rgb(58 101 39 / 18%); border-radius: 0; padding-left: 0; padding-right: 0; }
     @media (max-width: 28rem) {
         .profile-layout { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+        .summary p { grid-template-columns: minmax(0, 1fr); }
+        .summary a { min-height: 4rem; }
     }
 </style>
 {% endblock head %}
