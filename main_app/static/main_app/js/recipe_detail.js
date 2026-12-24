@@ -5,6 +5,7 @@ const root = document.getElementById("recipe");
 const statusEl = document.getElementById("status");
 const loggedIn = root.dataset.auth === "true";
 const recipeId = Number(root.dataset.id);
+const genericIngredientImage = root.dataset.genericIngredientImage;
 
 // Build DOM with textContent (never innerHTML).
 const el = (tag, text, props = {}) => {
@@ -15,10 +16,74 @@ const el = (tag, text, props = {}) => {
 const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const fmt = (n) => String(Number(Number(n).toFixed(2)));
 
+function icon(path) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.classList.add("control-icon");
+    const shape = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    shape.setAttribute("d", path);
+    shape.setAttribute("fill", "none");
+    shape.setAttribute("stroke", "currentColor");
+    shape.setAttribute("stroke-width", "2");
+    shape.setAttribute("stroke-linecap", "round");
+    shape.setAttribute("stroke-linejoin", "round");
+    svg.append(shape);
+    return svg;
+}
+
 function ingredientAmount(item, factor) {
     const quantity = fmt(item.quantity * factor);
     const unit = item.unit === "pc" ? "" : ` ${item.unit}`;
     return `${quantity}${unit}`;
+}
+
+function nutritionLabel(recipe, nutrientRows, servingCount) {
+    const scaled = (value) => Number(value) * servingCount;
+    const card = el("section", undefined, { className: "nutrition-label" });
+    card.append(el("div", "Nutrition Facts", { className: "nutrition-label__title" }));
+    const serving = el("div", undefined, { className: "nutrition-label__serving" });
+    serving.append(
+        el("span", "Serving size "),
+        el("strong", `${fmt(servingCount)} serving${servingCount === 1 ? "" : "s"}`),
+    );
+    card.append(serving);
+    card.append(el("div", `Amount for ${fmt(servingCount)} serving${servingCount === 1 ? "" : "s"}`, {
+        className: "nutrition-label__amount",
+    }));
+    if (recipe.calories_per_serving !== null && recipe.calories_per_serving !== undefined) {
+        const calories = el("div", undefined, { className: "nutrition-label__calories" });
+        calories.append(
+            el("strong", "Calories"),
+            el("strong", fmt(scaled(recipe.calories_per_serving)), {
+                className: "nutrition-label__calories-value",
+            }),
+        );
+        card.append(calories);
+    }
+    card.append(el("div", "% Daily Value*", { className: "nutrition-label__dv-heading" }));
+    const rows = el("div", undefined, { className: "nutrition-label__rows" });
+    for (const [label, value, unit, dailyValue, indented] of nutrientRows) {
+        if (value === null || value === undefined) continue;
+        const amount = scaled(value);
+        const row = el("div", undefined, {
+            className: `nutrition-label__row${indented ? " nutrition-label__row--indented" : ""}`,
+        });
+        const name = el("span", undefined);
+        name.append(el(indented ? "span" : "strong", label), ` ${fmt(amount)}${unit}`);
+        row.append(name);
+        if (dailyValue !== null) {
+            row.append(el("strong", `${Math.round((amount / dailyValue) * 100)}%`));
+        }
+        rows.append(row);
+    }
+    card.append(rows);
+    card.append(el("div", undefined, { className: "nutrition-label__heavy-rule" }));
+    card.append(el("p",
+        "* The % Daily Value tells you how much a nutrient in the selected serving quantity contributes to a daily diet. 2,000 calories a day is used for general nutrition advice.",
+        { className: "nutrition-label__footnote" },
+    ));
+    return card;
 }
 
 function render(recipe) {
@@ -32,7 +97,13 @@ function render(recipe) {
     layout.append(sidebar, content);
 
     content.append(el("h1", recipe.title));
-    const print = el("button", "Print recipe", { type: "button", className: "no-print" });
+    const print = el("button", undefined, {
+        type: "button",
+        className: "icon-control no-print",
+        ariaLabel: "Print recipe",
+        title: "Print recipe",
+    });
+    print.append(icon("M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v7H6z"));
     print.addEventListener("click", () => window.print());
     content.append(print);
     if (recipe.image_url) {
@@ -44,32 +115,25 @@ function render(recipe) {
     sidebar.append(info);
 
     const nutrition = recipe.nutrition || {};
-    const nutritionFacts = [];
-    if (recipe.calories_per_serving !== null && recipe.calories_per_serving !== undefined) {
-        nutritionFacts.push(["Calories", `${fmt(recipe.calories_per_serving)} kcal`]);
-    }
-    const nutritionFields = [
-        ["Total Fat", nutrition.total_fat_g, "g"],
-        ["Saturated Fat", nutrition.saturated_fat_g, "g"],
-        ["Trans Fat", nutrition.trans_fat_g, "g"],
-        ["Cholesterol", nutrition.cholesterol_mg, "mg"],
-        ["Sodium", nutrition.sodium_mg, "mg"],
-        ["Total Carbohydrates", nutrition.total_carbohydrates_g, "g"],
-        ["Dietary Fiber", nutrition.dietary_fiber_g, "g"],
-        ["Total Sugars", nutrition.total_sugars_g, "g"],
-        ["Added Sugars", nutrition.added_sugars_g, "g"],
-        ["Protein", nutrition.protein_g, "g"],
+    const nutrientRows = [
+        ["Total Fat", nutrition.total_fat_g, "g", 78, false],
+        ["Saturated Fat", nutrition.saturated_fat_g, "g", 20, true],
+        ["Trans Fat", nutrition.trans_fat_g, "g", null, true],
+        ["Cholesterol", nutrition.cholesterol_mg, "mg", 300, false],
+        ["Sodium", nutrition.sodium_mg, "mg", 2300, false],
+        ["Total Carbohydrate", nutrition.total_carbohydrates_g, "g", 275, false],
+        ["Dietary Fiber", nutrition.dietary_fiber_g, "g", 28, true],
+        ["Total Sugars", nutrition.total_sugars_g, "g", null, true],
+        ["Includes Added Sugars", nutrition.added_sugars_g, "g", 50, true],
+        ["Protein", nutrition.protein_g, "g", 50, false],
     ];
-    for (const [label, value, unit] of nutritionFields) {
-        if (value !== null && value !== undefined) nutritionFacts.push([label, `${fmt(value)} ${unit}`]);
-    }
-    if (nutritionFacts.length > 0) {
-        const card = el("section", undefined, { className: "recipe-info-card" });
-        card.append(el("h2", "Nutrition per serving"));
-        const facts = el("dl", undefined, { className: "nutrition-list" });
-        for (const [label, value] of nutritionFacts) facts.append(el("dt", label), el("dd", value));
-        card.append(facts);
-        sidebar.append(card);
+    const hasNutrition = (
+        recipe.calories_per_serving !== null && recipe.calories_per_serving !== undefined
+    ) || nutrientRows.some((row) => row[1] !== null && row[1] !== undefined);
+    let nutritionCard = null;
+    if (hasNutrition) {
+        nutritionCard = nutritionLabel(recipe, nutrientRows, recipe.servings);
+        sidebar.append(nutritionCard);
     }
 
     const dietTags = recipe.diet_tag_details ?? recipe.diet_tags.map((name) => ({ name }));
@@ -113,9 +177,15 @@ function render(recipe) {
 
     const ingredientHeading = el("div", undefined, { className: "ingredient-heading" });
     ingredientHeading.append(el("h2", "Ingredients"));
-    const toggleIngredients = el("button", "Expand ingredients", {
-        type: "button", className: "ingredient-toggle", "aria-expanded": "false",
+    const toggleIngredients = el("button", undefined, {
+        type: "button",
+        className: "icon-control ingredient-toggle",
+        "aria-expanded": "false",
+        ariaLabel: "Expand ingredients",
+        title: "Expand ingredients",
     });
+    const toggleIcon = icon("M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5");
+    toggleIngredients.append(toggleIcon);
     ingredientHeading.append(toggleIngredients);
     content.append(ingredientHeading);
 
@@ -125,7 +195,9 @@ function render(recipe) {
     content.append(list);
     toggleIngredients.addEventListener("click", () => {
         const expanded = list.classList.toggle("expanded");
-        toggleIngredients.textContent = expanded ? "Collapse ingredients" : "Expand ingredients";
+        toggleIngredients.setAttribute("aria-label", expanded ? "Collapse ingredients" : "Expand ingredients");
+        toggleIngredients.title = expanded ? "Collapse ingredients" : "Expand ingredients";
+        toggleIngredients.classList.toggle("is-expanded", expanded);
         toggleIngredients.setAttribute("aria-expanded", String(expanded));
     });
     const renderIngredients = () => {
@@ -133,14 +205,12 @@ function render(recipe) {
         const factor = wanted > 0 ? wanted / recipe.servings : 1;
         list.replaceChildren(...recipe.ingredients.map((item) => {
             const card = el("article", undefined, { className: "ingredient-card", role: "listitem" });
-            if (item.ingredient_image_url) {
-                card.append(el("img", undefined, {
-                    src: item.ingredient_image_url,
-                    alt: "",
-                    className: "ingredient-card__image",
-                    loading: "lazy",
-                }));
-            }
+            card.append(el("img", undefined, {
+                src: item.ingredient_image_url || genericIngredientImage,
+                alt: "",
+                className: `ingredient-card__image${item.ingredient_image_url ? "" : " ingredient-card__image--fallback"}`,
+                loading: "lazy",
+            }));
             card.append(
                 el("strong", `${item.ingredient_name}${item.preparation ? ` (${item.preparation})` : ""}`, {
                     className: "ingredient-name",
@@ -150,7 +220,16 @@ function render(recipe) {
             return card;
         }));
     };
-    servingsInput.addEventListener("input", renderIngredients);
+    servingsInput.addEventListener("input", () => {
+        renderIngredients();
+        if (hasNutrition && nutritionCard) {
+            const wanted = Number(servingsInput.value);
+            const servingCount = wanted > 0 ? wanted : recipe.servings;
+            const updated = nutritionLabel(recipe, nutrientRows, servingCount);
+            nutritionCard.replaceWith(updated);
+            nutritionCard = updated;
+        }
+    });
     renderIngredients();
 
     content.append(el("h2", `${recipe.steps.length} step${recipe.steps.length === 1 ? "" : "s"}`));
