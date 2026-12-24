@@ -31,7 +31,10 @@
     .signup-choice span { position: absolute; bottom: -0.1rem; padding: 0.1rem 0.3rem; color: #fff; background: rgb(36 31 27 / 88%); border-radius: 0.25rem; font-size: 0.7rem; opacity: 0; }
     .signup-choice:hover span, .signup-choice:focus-within span { opacity: 1; }
     .signup-supermarkets .signup-choice__icon { position: static; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; color: var(--primary); background: transparent; border: 2px solid currentColor; border-radius: 50%; font-family: var(--font-display); font-size: 1.5rem; opacity: 1; }
-    .auth-card .helptext, .auth-card ul.errorlist, .auth-card .errorlist + p { display: none; }
+    .auth-card .helptext { display: none; }
+    .auth-errors, .auth-field-errors { color: var(--primary); font-family: var(--font-body); font-size: 0.82rem; font-weight: 600; }
+    .auth-errors { margin: 0 0 1rem; padding: 0.65rem 0.8rem; border: 1px solid rgb(146 48 47 / 35%); border-radius: 0.5rem; background: var(--surface); }
+    .auth-field-errors { margin: 0.2rem 0 0; }
     @media (max-width: 34rem) { .signup-grid { grid-template-columns: minmax(0, 1fr); } .signup-grid .wide { grid-column: 1; } }
 </style>
 {% endblock %}
@@ -40,8 +43,9 @@
     <h1>Create an account</h1>
     <form method="post" action="/signup/">
         {% csrf_token %}
+        {% if form.non_field_errors %}<div class="auth-errors">{{ form.non_field_errors }}</div>{% endif %}
         <div class="signup-grid">
-            <label class="signup-username">Username {{ form.username }}</label>
+            <label class="signup-username">Username {{ form.username }}{% if form.username.errors %}<span class="auth-field-errors">{{ form.username.errors.0 }}</span>{% endif %}</label>
             <label class="signup-profile-icons">Profile icon
                 <div class="signup-icons">
                     {% for value, label in profile_icons %}
@@ -53,8 +57,8 @@
                     {% endfor %}
                 </div>
             </label>
-            <label>Password {{ form.password1 }}</label>
-            <label>Confirm password {{ form.password2 }}</label>
+            <label>Password {{ form.password1 }}{% if form.password1.errors %}<span class="auth-field-errors">{{ form.password1.errors.0 }}</span>{% endif %}</label>
+            <label>Confirm password {{ form.password2 }}{% if form.password2.errors %}<span class="auth-field-errors">{{ form.password2.errors.0 }}</span>{% endif %}</label>
             <fieldset class="signup-supermarket-field">
                 <legend>My supermarket</legend>
                 <div class="signup-options signup-supermarkets">

@@ -925,6 +925,46 @@ class SavedPlanImageTests(TestCase):
 
 
 class ProfileIconTests(TestCase):
+    def test_signup_allows_no_supermarket_preference(self):
+        response = self.client.post("/signup/", {
+            "username": "no-store-user",
+            "password1": "Strong-test-password-2026",
+            "password2": "Strong-test-password-2026",
+            "profile_icon": "",
+            "supermarket": "",
+            "servings": "1",
+            "budget": "",
+        })
+
+        self.assertRedirects(response, "/dashboard/")
+        user = get_user_model().objects.get(username="no-store-user")
+        self.assertIsNone(user.prefrence.preferred_supermarket)
+
+    def test_signup_creates_user_and_initial_preferences(self):
+        supermarket = SuperMarket.objects.create(name="Signup store")
+        diet = DietTag.objects.create(name="Signup diet")
+        tool = Tool.objects.create(name="Signup tool")
+
+        response = self.client.post("/signup/", {
+            "username": "new-preference-user",
+            "password1": "Strong-test-password-2026",
+            "password2": "Strong-test-password-2026",
+            "profile_icon": "peach",
+            "supermarket": supermarket.id,
+            "servings": "2",
+            "budget": "12.500",
+            "diet": [diet.id],
+            "tool": [tool.id],
+        })
+
+        self.assertRedirects(response, "/dashboard/")
+        user = get_user_model().objects.get(username="new-preference-user")
+        self.assertEqual(user.prefrence.profile_icon, "peach")
+        self.assertEqual(user.prefrence.preferred_supermarket, supermarket)
+        self.assertEqual(user.prefrence.servings, 2)
+        self.assertEqual(list(user.prefrence.dietary_restrictions.all()), [diet])
+        self.assertEqual(list(user.prefrence.avalibale_tools.all()), [tool])
+
     def test_profile_icon_preference_is_saved_and_shown_in_navigation(self):
         user = get_user_model().objects.create_user(username="profile-icon-user")
         preference = UserPreference.objects.create(user=user)

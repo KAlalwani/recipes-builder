@@ -17,17 +17,22 @@ def signup(request):
         form = UserCreationForm(request.POST)
         if form.is_valid():
             user = form.save()
+            supermarket_id = request.POST.get("supermarket")
             preference = UserPreference.objects.create(
                 user=user,
                 profile_icon=request.POST.get("profile_icon", ""),
-                preferred_supermarket=SuperMarket.objects.filter(id=request.POST.get("supermarket")).first(),
+                preferred_supermarket=(
+                    SuperMarket.objects.filter(id=supermarket_id).first()
+                    if supermarket_id
+                    else None
+                ),
                 budget_bd=request.POST.get("budget") or None,
                 servings=request.POST.get("servings") or 1,
             )
             preference.dietary_restrictions.set(request.POST.getlist("diet"))
             preference.avalibale_tools.set(request.POST.getlist("tool"))
             login(request, user)
-            return redirect('/dashboard')
+            return redirect('/dashboard/')
     else:
         form = UserCreationForm()
 
