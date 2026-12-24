@@ -1,5 +1,5 @@
 import { getRecipe, getReviews, saveReview, deleteReview } from "./api.js?v=2";
-import { starIcon, starRating } from "./stars.js?v=1";
+import { starIcon, starPicker, starRating } from "./stars.js?v=2";
 
 const root = document.getElementById("recipe");
 const statusEl = document.getElementById("status");
@@ -80,9 +80,9 @@ function render(recipe) {
             tags.append(el("h2", "Tags"));
             const tagList = el("div", undefined, { className: "recipe-tag-list" });
             for (const tag of dietTags) {
-                const chip = el("span", undefined, { className: "recipe-tag" });
+                const chip = el("span", undefined, { className: "recipe-tag image-only-chip", title: tag.name });
                 if (tag.image_url) chip.append(el("img", undefined, { src: tag.image_url, alt: "", loading: "lazy" }));
-                chip.append(el("span", tag.name));
+                chip.append(el("span", tag.name, { className: "image-only-chip__label" }));
                 tagList.append(chip);
             }
             tags.append(tagList);
@@ -91,9 +91,9 @@ function render(recipe) {
             tags.append(el("h2", "Kitchen tools"));
             const toolList = el("div", undefined, { className: "recipe-tag-list" });
             for (const tool of requiredTools) {
-                const chip = el("span", undefined, { className: "recipe-tag" });
+                const chip = el("span", undefined, { className: "recipe-tag image-only-chip", title: tool.name });
                 if (tool.image_url) chip.append(el("img", undefined, { src: tool.image_url, alt: "", loading: "lazy" }));
-                chip.append(el("span", tool.name));
+                chip.append(el("span", tool.name, { className: "image-only-chip__label" }));
                 toolList.append(chip);
             }
             tags.append(toolList);
@@ -142,7 +142,9 @@ function render(recipe) {
                 }));
             }
             card.append(
-                el("strong", `${item.ingredient_name}${item.preparation ? ` (${item.preparation})` : ""}`),
+                el("strong", `${item.ingredient_name}${item.preparation ? ` (${item.preparation})` : ""}`, {
+                    className: "ingredient-name",
+                }),
                 el("span", ingredientAmount(item, factor), { className: "ingredient-amount" }),
             );
             return card;
@@ -151,12 +153,19 @@ function render(recipe) {
     servingsInput.addEventListener("input", renderIngredients);
     renderIngredients();
 
-    content.append(el("h2", "Steps"));
+    content.append(el("h2", `${recipe.steps.length} step${recipe.steps.length === 1 ? "" : "s"}`));
     if (recipe.steps.length === 0) {
         content.append(el("p", "No steps listed for this recipe."));
     } else {
         const steps = el("ol", undefined, { className: "recipe-steps" });
-        for (const step of recipe.steps) steps.append(el("li", step.text));
+        for (const [index, step] of recipe.steps.entries()) {
+            const item = el("li");
+            item.append(
+                el("span", String(index + 1), { className: "recipe-step-number", ariaHidden: "true" }),
+                el("span", step.text),
+            );
+            steps.append(item);
+        }
         content.append(steps);
     }
 
@@ -206,14 +215,9 @@ async function loadReviews() {
 function reviewForm(mine) {
     const form = el("form", undefined, { id: "review-form" });
     form.append(el("strong", mine ? "Your rating" : "Rate this recipe"));
-    const select = el("select", undefined, { name: "stars", ariaLabel: "Stars" });
-    for (let n = 5; n >= 1; n--) select.append(el("option", `${n} star${n === 1 ? "" : "s"}`, { value: n }));
-    select.value = mine ? mine.stars : 5;
+    const { picker, input } = starPicker(mine ? mine.stars : 5);
     const ratingInput = el("div", undefined, { className: "rating-input" });
-    ratingInput.append(select, starRating(Number(select.value)));
-    select.addEventListener("change", () => {
-        ratingInput.querySelector(".star-rating").replaceWith(starRating(Number(select.value)));
-    });
+    ratingInput.append(picker, input);
     const comment = el("textarea", undefined, { name: "comment", maxLength: 1000, placeholder: "Comment (optional)" });
     comment.value = mine ? mine.comment : "";
     const save = el("button", mine ? "Update rating" : "Save rating", { type: "submit" });
@@ -229,7 +233,7 @@ function reviewForm(mine) {
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
         try {
-            await saveReview({ recipe: recipeId, stars: Number(select.value), comment: comment.value.trim() });
+            await saveReview({ recipe: recipeId, stars: Number(input.value), comment: comment.value.trim() });
             await loadReviews();
         } catch (error) {
             statusEl.textContent = error.message;

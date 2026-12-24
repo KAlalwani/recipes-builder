@@ -1,6 +1,6 @@
 import { savePlan, swapRecipe } from "./api.js?v=3";
 import { el } from "./dom.js?v=3";
-import { emptyState, renderPlan, stateFromJson, stateToJson } from "./plan_view.js?v=6";
+import { emptyState, renderPlan, stateFromJson, stateToJson } from "./plan_view.js?v=7";
 import { printMode, renderRecipeSheets } from "./print.js?v=3";
 
 const storageKey = "generatedPlan";
@@ -36,7 +36,8 @@ function renderSupermarket() {
     summary.hidden = true;
     return;
   }
-  summary.replaceChildren("Shopping at ");
+  summary.replaceChildren();
+  summary.title = `Shopping at ${lastSupermarket.name}`;
   if (lastSupermarket?.image_url) {
     summary.append(el("img", undefined, {
       src: lastSupermarket.image_url,

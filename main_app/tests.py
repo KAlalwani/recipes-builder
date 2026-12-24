@@ -299,7 +299,10 @@ class StockAmountComparisonTests(TestCase):
             name="Stock test market",
             image_url="images/supermarkets/stock-test.png",
         )
-        ingredient = Ingredient.objects.create(name="Test flour")
+        ingredient = Ingredient.objects.create(
+            name="Test flour",
+            image_url="images/ingredients/test-flour.png",
+        )
         recipe = Recipe.objects.create(title="Flour recipe", meal_type="breakfast")
         RecipeIngredient.objects.create(recipe=recipe, ingredient=ingredient, quantity="500", unit="g")
         product = StoreProduct.objects.create(
@@ -334,6 +337,10 @@ class StockAmountComparisonTests(TestCase):
                 self.assertEqual(
                     lines[0]["store_image_url"],
                     static("images/supermarkets/stock-test.png"),
+                )
+                self.assertEqual(
+                    lines[0]["ingredient_image_url"],
+                    static("images/ingredients/test-flour.png"),
                 )
 
 
@@ -779,6 +786,26 @@ class SavedPlanImageTests(TestCase):
             static(recipe.image_url),
         )
         self.assertNotIn("image_url", saved_plan.plan["days"][0]["meals"][0]["recipe"])
+
+    def test_legacy_grocery_lists_resolve_ingredient_images_without_mutating_saved_data(self):
+        user = get_user_model().objects.create_user(username="saved-list-image-user")
+        ingredient = Ingredient.objects.create(
+            name="Legacy list ingredient",
+            image_url="images/ingredients/legacy-list.png",
+        )
+        saved_line = {"ingredient_id": ingredient.id, "ingredient": ingredient.name}
+        saved_plan = SavedPlan.objects.create(
+            user=user,
+            plan={"days": [], "grocery_list": [saved_line]},
+        )
+
+        data = SavedPlanSerializer(saved_plan).data
+
+        self.assertEqual(
+            data["plan"]["grocery_list"][0]["ingredient_image_url"],
+            static(ingredient.image_url),
+        )
+        self.assertNotIn("ingredient_image_url", saved_plan.plan["grocery_list"][0])
 
 
 class ProfileIconTests(TestCase):

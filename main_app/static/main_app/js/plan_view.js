@@ -39,6 +39,7 @@ export function renderPlan(plan, container, options = {}) {
         const recipeLink = el("a", undefined, {
           href: `/recipes/${meal.recipe.id}/`,
           className: "meal-card__recipe",
+          title: meal.recipe.title,
         });
         if (meal.recipe.image_url) {
           recipeLink.append(el("img", undefined, {
@@ -48,11 +49,16 @@ export function renderPlan(plan, container, options = {}) {
             loading: "lazy",
           }));
         }
-        recipeLink.append(el("span", meal.recipe.title, { className: "meal-card__recipe-title" }));
-        item.append(recipeLink);
+        const overlay = el("span", undefined, { className: "meal-card__overlay" });
+        overlay.append(
+          el("strong", capitalize(meal.slot)),
+          el("span", meal.recipe.title, { className: "meal-card__recipe-title" }),
+        );
         if (meal.recipe.calories_per_serving) {
-          item.append(el("span", `~${meal.recipe.calories_per_serving} kcal per serving`, { className: "meta" }));
+          overlay.append(el("span", `~${meal.recipe.calories_per_serving} kcal per serving`, { className: "meta" }));
         }
+        recipeLink.append(overlay);
+        item.append(recipeLink);
       } else {
         item.append(el("span", "No recipe found", { className: "meal-card__empty" }));
       }
@@ -132,9 +138,23 @@ export function renderPlan(plan, container, options = {}) {
         productCell.append(note);
       }
 
+      const ingredientCell = el("td", undefined, { className: "grocery-ingredient" });
+      if (line.ingredient_image_url) {
+        ingredientCell.append(el("img", undefined, {
+          src: line.ingredient_image_url,
+          alt: "",
+          className: "grocery-ingredient__image",
+          loading: "lazy",
+        }));
+      }
+      ingredientCell.append(
+        el("strong", line.ingredient, { className: "grocery-ingredient__name" }),
+        el("span", `${Number(line.needed)} ${line.unit} needed`, { className: "grocery-ingredient__amount" }),
+      );
+
       row.append(
         boxCell,
-        el("td", line.ingredient),
+        ingredientCell,
         productCell,
         el("td", line.packs === 0 ? "In stock" : String(line.packs)),
         el("td", bd(line.cost_bd)),

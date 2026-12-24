@@ -24,3 +24,40 @@ export function starRating(value) {
   }
   return rating;
 }
+
+export function starPicker(value = 5) {
+  let selected = Math.min(5, Math.max(1, Number(value) || 5));
+  const input = el("input", undefined, { type: "hidden", name: "stars", value: selected });
+  const picker = el("span", undefined, { className: "star-picker" });
+  picker.setAttribute("role", "radiogroup");
+  picker.setAttribute("aria-label", "Rating");
+
+  const buttons = [];
+  const update = () => {
+    input.value = String(selected);
+    for (const [button, score] of buttons) {
+      button.setAttribute("aria-checked", String(score === selected));
+      button.setAttribute("tabindex", score === selected ? "0" : "-1");
+      button.querySelector(".star-icon").className =
+        `star-icon ${score <= selected ? "star-icon--filled" : "star-icon--empty"}`;
+    }
+  };
+
+  for (let score = 1; score <= 5; score++) {
+    const button = el("button", undefined, {
+      type: "button",
+      className: "star-picker__button",
+      ariaLabel: `${score} star${score === 1 ? "" : "s"}`,
+    });
+    button.setAttribute("role", "radio");
+    button.append(starIcon());
+    button.addEventListener("click", () => {
+      selected = score;
+      update();
+    });
+    buttons.push([button, score]);
+    picker.append(button);
+  }
+  update();
+  return { picker, input };
+}

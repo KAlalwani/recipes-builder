@@ -10,19 +10,23 @@
     form.profile-form { display: grid; gap: 0.75rem; }
     form.profile-form label { display: grid; gap: 0.25rem; }
     form.profile-form input:not([type="checkbox"]), form.profile-form select { box-sizing: border-box; min-width: 0; width: 100%; }
-    #diet-options, #tool-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 0.5rem; }
-    #diet-options label, #tool-options label { display: flex; gap: 0.5rem; align-items: center; min-width: 0; margin: 0; padding: 0.45rem 0.6rem; border: 1px solid #ddd; border-radius: 6px; }
-    #diet-options input, #tool-options input { flex: 0 0 auto; margin: 0; }
-    #diet-options .option-image, #tool-options .option-image { width: 2rem; height: 2rem; flex: 0 0 auto; object-fit: contain; }
-    #diet-options label span, #tool-options label span { min-width: 0; overflow-wrap: anywhere; }
+    #diet-options, #tool-options { gap: 0.75rem; }
     #prefs-form .supermarket-select-row select { width: 0; }
-    #profile-icon-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); gap: 0.5rem; }
-    #profile-icon-options .profile-icon-option { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.25rem; min-width: 0; padding: 0.5rem; border: 1px solid #ddd; border-radius: 6px; cursor: pointer; }
-    #profile-icon-options input[type="radio"] { width: auto; min-width: 0; margin: 0; }
-    #profile-icon-options img { width: 3.5rem; height: 3.5rem; object-fit: contain; }
+    .account-heading { display: flex; align-items: flex-start; gap: 0.8rem; }
+    .account-heading-copy { flex: 1 1 auto; min-width: 0; }
+    .account-heading-copy h2 { margin-top: 0; }
+    #account-profile-icon { width: 4.5rem; height: 4.5rem; flex: 0 0 4.5rem; object-fit: contain; }
+    #account-profile-icon[hidden] { display: none; }
+    #profile-icon-options .image-option { width: 4.75rem; height: 4.75rem; }
+    #profile-icon-options .profile-icon-option--empty { color: #555; background: #eee; }
+    #profile-icon-options .profile-icon-option--empty span { font-size: 0.75rem; }
+    #account-form { margin-top: 0.75rem; }
+    #account-form[hidden] { display: none; }
     #prefs-form fieldset { min-width: 0; }
     .error { color: #b00020; }
     .chip { border: 1px solid #2a6; border-radius: 999px; padding: 0.2rem 0.7rem; background: #2a6; color: #fff; cursor: pointer; }
+    .chip.ingredient-chip { position: relative; width: 3.5rem; height: 3.5rem; padding: 0.2rem; border: 0; border-radius: 0.5rem; background: transparent; }
+    #prefs-form #diet-options label, #prefs-form #tool-options label { display: inline-grid; }
     .review { border-top: 1px solid #eee; padding: 0.4rem 0; }
     .summary p { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0; }
     @media (max-width: 28rem) {
@@ -37,13 +41,24 @@
     <div class="profile-layout">
         <aside class="profile-account">
             <section class="card-section">
-                <h2>Account</h2>
-                <p>Username: <strong id="username"></strong> · Member since <span id="joined"></span></p>
-                <form id="account-form" class="profile-form">
+                <div class="account-heading">
+                    <img id="account-profile-icon" alt="" hidden>
+                    <div class="account-heading-copy">
+                        <h2>Account</h2>
+                        <p>Username: <strong id="username"></strong><br>Member since <span id="joined"></span></p>
+                    </div>
+                </div>
+                <button type="button" id="edit-account" aria-expanded="false" aria-controls="account-form">Edit account</button>
+                <form id="account-form" class="profile-form" hidden>
                     <label>First name <input type="text" name="first_name" maxlength="150"></label>
                     <label>Email <input type="email" name="email"></label>
+                    <fieldset>
+                        <legend>Profile icon</legend>
+                        <div id="profile-icon-options" class="image-choice-grid" data-image-base="{% static 'images/profile_icons/' %}"></div>
+                    </fieldset>
                     <div><button type="submit">Save account</button>
                          <a href="/auth/password_change/">Change password</a></div>
+                    <button type="button" id="cancel-account-edit">Cancel</button>
                 </form>
                 <p id="account-status" role="status"></p>
             </section>
@@ -63,15 +78,11 @@
                     <label>My supermarket
                         <div class="supermarket-select-row">
                             <select name="supermarket"></select>
-                            <img id="supermarket-image" class="supermarket-logo" alt="" hidden>
+                            <div id="supermarket-options" class="supermarket-options" role="radiogroup" aria-label="Supermarket"></div>
                         </div>
                     </label>
                     <label>Servings per meal <input type="number" name="servings" min="1" value="1"></label>
                     <label>Budget per plan in BD (optional) <input type="number" name="budget" min="0" step="0.001"></label>
-                    <fieldset>
-                        <legend>Profile icon</legend>
-                        <div id="profile-icon-options" data-image-base="{% static 'images/profile_icons/' %}"></div>
-                    </fieldset>
                     <fieldset><legend>Dietary restrictions</legend><div id="diet-options"></div></fieldset>
                     <fieldset><legend>Kitchen tools I have</legend><div id="tool-options"></div></fieldset>
                     <fieldset>
@@ -93,5 +104,5 @@
         </div>
     </div>
 
-    <script type="module" src="{% static 'main_app/js/profile.js' %}?v=5"></script>
+    <script type="module" src="{% static 'main_app/js/profile.js' %}?v=6"></script>
 {% endblock %}

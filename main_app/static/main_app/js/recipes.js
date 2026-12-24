@@ -1,5 +1,6 @@
 import { getRecipes, getDietTags, getIngredients, getMyPreferences } from "./api.js?v=4";
 import { starIcon } from "./stars.js?v=1";
+import { fillImageOptions } from "./choices.js?v=1";
 
 const PAGE_SIZE = 24;
 const form = document.getElementById("filters");
@@ -61,9 +62,10 @@ function card(recipe) {
     const content = el("div", undefined, { className: "card__content" });
     content.append(el("h3", recipe.title));
     const calories = recipe.calories_per_serving ? ` · ~${recipe.calories_per_serving} kcal` : "";
+    const stepCount = recipe.steps?.length ?? 0;
     content.append(el(
         "p",
-        `${capitalize(recipe.meal_type)} · ${recipe.prep_time_min} min · ${recipe.servings} servings${calories}`,
+        `${capitalize(recipe.meal_type)} · ${recipe.prep_time_min} min · ${recipe.servings} servings · ${stepCount} step${stepCount === 1 ? "" : "s"}${calories}`,
         { className: "meta" },
     ));
     if (recipe.review_count > 0) {
@@ -75,11 +77,11 @@ function card(recipe) {
         const tagList = el("div", undefined, { className: "card__tags" });
         for (const name of recipe.diet_tags) {
             const tag = dietTagsByName.get(name);
-            const chip = el("span", undefined, { className: "diet-tag" });
+            const chip = el("span", undefined, { className: "diet-tag image-only-chip", title: name });
             if (tag?.image_url) {
                 chip.append(el("img", undefined, { src: tag.image_url, alt: "", loading: "lazy" }));
             }
-            chip.append(el("span", name));
+            chip.append(el("span", name, { className: "image-only-chip__label" }));
             tagList.append(chip);
         }
         content.append(tagList);
@@ -131,21 +133,7 @@ async function init() {
         ingredients = allIngredients;
         dietTagsByName = new Map(tags.map((tag) => [tag.name, tag]));
         const container = document.getElementById("diet-options");
-        for (const tag of tags) {
-            const input = el("input", undefined, { type: "checkbox", name: "diet", value: tag.name });
-            const label = el("label");
-            label.append(input);
-            if (tag.image_url) {
-                label.append(el("img", undefined, {
-                    src: tag.image_url,
-                    alt: "",
-                    className: "diet-option-image",
-                    loading: "lazy",
-                }));
-            }
-            label.append(el("span", tag.name));
-            container.append(label);
-        }
+        fillImageOptions(container, "diet", tags.map((tag) => ({ ...tag, id: tag.name })));
         const ingredientList = document.getElementById("ingredient-list");
         for (const ingredient of ingredients) {
             ingredientList.append(el("option", undefined, { value: ingredient.name }));

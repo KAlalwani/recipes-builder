@@ -4,6 +4,7 @@ import {
 } from "./api.js?v=3";
 import { el } from "./dom.js?v=3";
 import { starRating } from "./stars.js?v=1";
+import { fillImageOptions, fillSupermarketOptions } from "./choices.js?v=1";
 
 const PROFILE_ICONS = [
   ["apple", "Apple"],
@@ -26,11 +27,14 @@ const excludedBox = document.getElementById("excluded-chips");
 const reviewsEl = document.getElementById("my-reviews");
 const accountStatus = document.getElementById("account-status");
 const prefsStatus = document.getElementById("prefs-status");
-const supermarketImage = document.getElementById("supermarket-image");
 const profileAvatar = document.querySelector(".profile-avatar");
+const accountProfileIcon = document.getElementById("account-profile-icon");
+const editAccountButton = document.getElementById("edit-account");
+const cancelAccountButton = document.getElementById("cancel-account-edit");
 
 let ingredients = [];
 let excluded = []; // ingredient ids the user never wants in a plan
+let currentPrefs = null;
 
 function say(node, message, isError = false) {
   node.textContent = message;
@@ -38,22 +42,7 @@ function say(node, message, isError = false) {
 }
 
 function fillCheckboxes(container, name, items, selected = []) {
-  container.replaceChildren();
-  for (const item of items) {
-    const input = el("input", undefined, { type: "checkbox", name, value: item.id, checked: selected.includes(item.id) });
-    const label = el("label", undefined, { className: "image-option" });
-    label.append(input);
-    if (item.image_url) {
-      label.append(el("img", undefined, {
-        src: item.image_url,
-        alt: "",
-        className: "option-image",
-        loading: "lazy",
-      }));
-    }
-    label.append(el("span", item.name));
-    container.append(label);
-  }
+  fillImageOptions(container, name, items, selected);
 }
 
 function fillProfileIcons(container, selectedIcon) {
@@ -66,7 +55,10 @@ function fillProfileIcons(container, selectedIcon) {
       value,
       checked: value === selectedIcon,
     });
-    const label = el("label", undefined, { className: "profile-icon-option" });
+    const label = el("label", undefined, {
+      className: `image-option${value ? "" : " profile-icon-option--empty"}`,
+      title: labelText,
+    });
     label.append(input);
     if (value) {
       label.append(el("img", undefined, {
@@ -75,7 +67,8 @@ function fillProfileIcons(container, selectedIcon) {
         loading: "lazy",
       }));
     }
-    label.append(el("span", labelText));
+    else label.append(el("span", "No icon"));
+    label.append(el("span", labelText, { className: "option-label" }));
     container.append(label);
   }
 }
@@ -91,6 +84,23 @@ function updateProfileAvatar(icon) {
   }
 }
 
+function updateAccountProfileIcon(icon, base = document.getElementById("profile-icon-options").dataset.imageBase) {
+  if (icon) {
+    accountProfileIcon.src = `${base}${icon}.png`;
+    accountProfileIcon.hidden = false;
+  } else {
+    accountProfileIcon.removeAttribute("src");
+    accountProfileIcon.hidden = true;
+  }
+}
+
+function setAccountEditing(editing) {
+  accountForm.hidden = !editing;
+  editAccountButton.hidden = editing;
+  editAccountButton.setAttribute("aria-expanded", String(editing));
+  if (editing) accountForm.querySelector('input[name="first_name"]').focus();
+}
+
 const checkedIds = (name) =>
   [...prefsForm.querySelectorAll(`input[name="${name}"]:checked`)].map((i) => Number(i.value));
 
@@ -99,7 +109,15 @@ function renderExcluded() {
   if (excluded.length === 0) excludedBox.append(el("span", "None"));
   for (const id of excluded) {
     const ingredient = ingredients.find((i) => i.id === id);
-    const remove = el("button", `${ingredient ? ingredient.name : id} \u00d7`, { type: "button", className: "chip selected" });
+    const remove = el("button", undefined, {
+      type: "button",
+      className: "chip ingredient-chip selected",
+      title: ingredient ? `Remove ${ingredient.name}` : `Remove ingredient ${id}`,
+    });
+    if (ingredient?.image_url) {
+      remove.append(el("img", undefined, { src: ingredient.image_url, alt: "", loading: "lazy" }));
+    }
+    remove.append(el("span", ingredient ? ingredient.name : String(id), { className: "image-only-chip__label" }));
     remove.addEventListener("click", () => {
       excluded = excluded.filter((x) => x !== id);
       renderExcluded();
@@ -140,6 +158,7 @@ async function init() {
       getReviews({ mine: 1 }), getSavedPlans(), getStock(),
     ]);
     ingredients = all;
+    currentPrefs = prefs;
 
     document.getElementById("username").textContent = account.username;
     document.getElementById("joined").textContent = new Date(account.date_joined).toLocaleDateString();
@@ -150,24 +169,17 @@ async function init() {
     select.append(el("option", "No preference", { value: "" }));
     for (const s of supermarkets) select.append(el("option", s.name, { value: s.id }));
     select.value = prefs.preferred_supermarket ?? "";
-    const updateSupermarketImage = () => {
-      const store = supermarkets.find((item) => String(item.id) === select.value);
-      if (store?.image_url) {
-        supermarketImage.src = store.image_url;
-        supermarketImage.alt = `${store.name} logo`;
-        supermarketImage.hidden = false;
-      } else {
-        supermarketImage.removeAttribute("src");
-        supermarketImage.alt = "";
-        supermarketImage.hidden = true;
-      }
-    };
-    select.addEventListener("change", updateSupermarketImage);
-    updateSupermarketImage();
+    fillSupermarketOptions(
+      document.getElementById("supermarket-options"),
+      select,
+      supermarkets,
+      true,
+    );
     fillProfileIcons(
       document.getElementById("profile-icon-options"),
       prefs.profile_icon ?? "",
     );
+    updateAccountProfileIcon(prefs.profile_icon ?? "");
     prefsForm.elements.servings.value = prefs.servings;
     prefsForm.elements.budget.value = prefs.budget_bd ?? "";
     fillCheckboxes(document.getElementById("diet-options"), "diet", diets, prefs.dietary_restrictions);
@@ -190,7 +202,12 @@ accountForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   try {
     await saveAccount({ email: accountForm.elements.email.value.trim(), first_name: accountForm.elements.first_name.value.trim() });
+    const profileIcon = accountForm.querySelector('input[name="profile_icon"]:checked')?.value ?? "";
+    currentPrefs = await saveMyPreferences({ ...currentPrefs, profile_icon: profileIcon });
+    updateProfileAvatar(profileIcon);
+    updateAccountProfileIcon(profileIcon);
     say(accountStatus, "Account saved.");
+    setAccountEditing(false);
   } catch (error) {
     say(accountStatus, error.message, true);
   }
@@ -212,9 +229,9 @@ document.getElementById("add-excluded").addEventListener("click", () => {
 prefsForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const f = prefsForm.elements;
-  const profileIcon = prefsForm.querySelector('input[name="profile_icon"]:checked')?.value ?? "";
+  const profileIcon = currentPrefs?.profile_icon ?? "";
   try {
-    await saveMyPreferences({
+    currentPrefs = await saveMyPreferences({
       profile_icon: profileIcon,
       preferred_supermarket: f.supermarket.value === "" ? null : Number(f.supermarket.value),
       budget_bd: f.budget.value === "" ? null : f.budget.value,
@@ -223,11 +240,13 @@ prefsForm.addEventListener("submit", async (event) => {
       avalibale_tools: checkedIds("tool"),
       excluded_ingredients: excluded,
     });
-    updateProfileAvatar(profileIcon);
     say(prefsStatus, "Preferences saved. The meal planner will use them.");
   } catch (error) {
     say(prefsStatus, error.message, true);
   }
 });
+
+editAccountButton.addEventListener("click", () => setAccountEditing(true));
+cancelAccountButton.addEventListener("click", () => setAccountEditing(false));
 
 init();

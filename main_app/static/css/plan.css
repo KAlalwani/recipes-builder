@@ -25,11 +25,27 @@
 }
 .meal-day-group { display: grid; gap: 0.65rem; scroll-snap-align: start; }
 .meal-day-group h3 { margin: 0.25rem 0 0; }
-.meal-card { display: grid; gap: 0.35rem; border: 1px solid #ccc; border-radius: 8px; padding: 0.75rem; background: #fff; }
-.meal-card__slot { font-size: 0.95rem; }
-.meal-card__recipe { display: flex; align-items: center; gap: 0.75rem; min-width: 0; font-weight: 600; }
+.meal-card { display: grid; gap: 0.35rem; border: 0; padding: 0; background: transparent; }
+.meal-card__slot { display: none; }
+.meal-card__recipe { position: relative; display: block; min-height: 12rem; min-width: 0; overflow: hidden; border-radius: 12px; font-weight: 600; color: #fff; }
 .meal-card__recipe-title { min-width: 0; overflow-wrap: anywhere; }
-.meal-card__image { width: 4.5rem; height: 4.5rem; flex: 0 0 4.5rem; object-fit: contain; border-radius: 6px; background: #f7f7f7; }
+.meal-card__image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 12px; background: #f7f7f7; }
+.meal-card__overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.2rem;
+  box-sizing: border-box;
+  padding: 0.8rem;
+  background: linear-gradient(transparent 15%, rgb(0 0 0 / 85%));
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+.meal-card__overlay .meta { color: rgb(255 255 255 / 82%); }
+.meal-card__recipe:hover .meal-card__overlay,
+.meal-card__recipe:focus-visible .meal-card__overlay { opacity: 1; }
 .meal-card__empty { color: #666; }
 .meal-card .swap { justify-self: start; margin: 0; }
 .plan-days .meta, .meta { color: #555; }
@@ -37,6 +53,10 @@ button.swap { font-size: 0.8rem; }
 .note { background: #fff8e1; padding: 0.5rem 0.75rem; border-radius: 4px; }
 .grocery table { border-collapse: collapse; margin: 0.5rem 0; }
 .grocery th, .grocery td { border: 1px solid #ccc; padding: 0.35rem 0.6rem; text-align: left; vertical-align: top; }
+.grocery .grocery-ingredient { position: relative; min-width: 7rem; min-height: 5.5rem; overflow: hidden; }
+.grocery-ingredient__image { width: 100%; height: 5rem; object-fit: contain; }
+.grocery-ingredient__name { position: absolute; top: 0.35rem; left: 0.45rem; max-width: calc(100% - 0.9rem); }
+.grocery-ingredient__amount { position: absolute; right: 0.45rem; bottom: 0.35rem; padding: 0.15rem 0.3rem; background: rgb(255 255 255 / 85%); border-radius: 0.3rem; font-size: 0.78rem; }
 .grocery tr.done td { text-decoration: line-through; color: #777; }
 .grocery tr.done td:first-child { text-decoration: none; }
 .grocery .total { font-weight: bold; }

@@ -265,6 +265,22 @@ class SavedPlanSerializer(SavedPlanListSerializer):
                 path = image_paths.get(recipe.get("id"))
                 if path:
                     recipe["image_url"] = image_field.to_representation(path)
+        grocery = plan.get("grocery_list", [])
+        missing_ingredient_ids = {
+            line.get("ingredient_id")
+            for line in grocery
+            if isinstance(line, dict) and line.get("ingredient_id") is not None
+            and not line.get("ingredient_image_url")
+        }
+        if missing_ingredient_ids:
+            ingredient_images = dict(
+                Ingredient.objects.filter(id__in=missing_ingredient_ids).values_list("id", "image_url")
+            )
+            image_field = ImageUrlField()
+            for line in grocery:
+                path = ingredient_images.get(line.get("ingredient_id"))
+                if path:
+                    line["ingredient_image_url"] = image_field.to_representation(path)
         data["plan"] = plan
         return data
 

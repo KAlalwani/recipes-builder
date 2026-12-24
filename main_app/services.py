@@ -148,6 +148,7 @@ def build_grocery_list(recipes, servings, prices, stock):
                 best = {
                     "ingredient_id": ing_id,
                     "ingredient": data["ingredient"].name,
+                    "ingredient_image_url": _image_url(data["ingredient"].image_url),
                     "category": data["ingredient"].category,
                     "needed": round(need, 2),
                     "in_stock": round(have, 2),

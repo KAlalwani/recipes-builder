@@ -215,7 +215,8 @@ function buildBrowser() {
           loading: "lazy",
         }));
       }
-      chip.append(el("span", ingredient.name, { className: "stock-chip__name" }));
+      chip.append(el("span", ingredient.name, { className: "stock-chip__name image-only-chip__label" }));
+      chip.title = ingredient.name;
       chip.dataset.name = ingredient.name.toLowerCase();
       chip.setAttribute("aria-pressed", "false");
       chip.addEventListener("click", () => toggle(ingredient));
@@ -233,7 +234,8 @@ function updateChips() {
     const selected = (stockByIngredient.get(id) ?? []).some((item) => Number(item.packs) > 0);
     chip.classList.toggle("selected", selected);
     chip.setAttribute("aria-pressed", String(selected));
-    chip.querySelector(".stock-chip__name").textContent = (selected ? "\u2713 " : "") + byId.get(id).name;
+    chip.querySelector(".stock-chip__name").textContent = byId.get(id).name;
+    chip.title = `${byId.get(id).name}${selected ? " (in stock)" : ""}`;
   }
 }
 
