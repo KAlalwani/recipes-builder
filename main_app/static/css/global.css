@@ -320,6 +320,7 @@ button.image-only-chip:active {
     gap: 0.08rem;
     white-space: nowrap;
     vertical-align: middle;
+    background: transparent;
 }
 .star-icon {
     display: inline-block;
@@ -332,6 +333,7 @@ button.image-only-chip:active {
 .star-icon--empty { opacity: 0.28; filter: grayscale(1); }
 .star-icon--single { width: 1.15rem; height: 1.15rem; margin-right: 0.2rem; }
 .star-icon:not(.star-icon--empty) { filter: none; opacity: 1; }
+.card .rating, .card__heading-rating, .recipe-title-rating { background: transparent; box-shadow: none; }
 .star-picker {
     display: inline-flex;
     gap: 0.15rem;
